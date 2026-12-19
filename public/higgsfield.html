@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higgsfield AI Studio | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.higgs-hero {
+  background: linear-gradient(135deg, #0b1d33 0%, #123055 45%, #0f7b4f 100%);
+  color: #fff; border-radius: 18px; padding: 42px 38px; position: relative; overflow: hidden;
+}
+.higgs-hero::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px);
+  background-size: 26px 26px; pointer-events: none;
+}
+.higgs-hero > * { position: relative; z-index: 1; }
+.model-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: #fff; height: 100%; transition: .18s; }
+.model-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(11,49,85,.12); border-color: #9dc3e6; }
+.model-card .m-ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; color: #fff; margin-bottom: 10px; }
+.prompt-box {
+  background: #0d1b2e; color: #d8e9f7; border-radius: 13px; padding: 18px 20px;
+  font-family: ui-monospace, Consolas, monospace; font-size: 13.6px; line-height: 1.65;
+  min-height: 170px; white-space: pre-wrap; word-break: break-word; border: 1px solid #1f3a52;
+}
+.step-num {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--green-700); color: #fff;
+  display: grid; place-items: center; font-weight: 700; flex: 0 0 36px;
+}
+.ext-badge { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Higgsfield AI Studio</div>
+    <h1>Higgsfield AI Studio</h1>
+    <p>Turn any solution record in this library into a short awareness video, explainer reel or campaign visual using Higgsfield AI — with prompts generated straight from the database.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+
+  <!-- ================= intro ================= -->
+  <div class="higgs-hero mb-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="tag mb-3 d-inline-block" style="background:rgba(255,255,255,.16);color:#fff">
+          <i class="bi bi-magic me-1"></i> AI-native creative suite</span>
+        <h2 style="color:#fff">What is Higgsfield AI?</h2>
+        <p style="color:#d3e6f6;font-size:15.2px">
+          <strong>Higgsfield</strong> (higgsfield.ai) is a generative platform for creative production. From a single text
+          prompt it creates <strong>videos, images and voice</strong> content, combining 35+ frontier models
+          (Kling, Seedance, Nano Banana and others) with cinematic camera controls and an agentic production engine.
+          Founded in 2023 and headquartered in San Francisco, it is used by more than 40 million creators and
+          creative teams worldwide.
+        </p>
+        <p style="color:#d3e6f6;font-size:15.2px" class="mb-3">
+          On this page you can <strong>generate a ready-to-paste prompt from any SDG solution record</strong>, then open
+          Higgsfield AI in a new tab to produce the video or image.
+        </p>
+        <div class="pill-row">
+          <a class="btn btn-green" href="https://higgsfield.ai" target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Open Higgsfield AI</a>
+          <a class="btn btn-outline-blue" style="border-color:#8fb9dd;color:#d3e6f6" href="#generator">
+            <i class="bi bi-feather me-1"></i> Build a prompt</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel panel-pad" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);backdrop-filter:blur(3px)">
+          <h6 class="text-uppercase" style="letter-spacing:.07em;color:#a9c9e6;font-size:12px">At a glance</h6>
+          <dl class="kv mt-2 mb-0" style="--dt:#a9c9e6;--dd:#fff">
+            <dt>Website</dt><dd><a href="https://higgsfield.ai" target="_blank" rel="noopener noreferrer" style="color:#7ff0b3">higgsfield.ai</a></dd>
+            <dt>Type</dt><dd>Video, image &amp; voice generation</dd>
+            <dt>Models</dt><dd>35+ frontier models</dd>
+            <dt>Founded</dt><dd>2023 · San Francisco, USA</dd>
+            <dt>Users</dt><dd>40 million+ creators</dd>
+            <dt>Support</dt><dd>support@higgsfield.ai</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= generator ================= -->
+  <div class="row g-4 mb-4" id="generator">
+    <div class="col-lg-5">
+      <div class="panel panel-pad sticky-side">
+        <h5><i class="bi bi-feather me-1 text-success"></i> Prompt generator</h5>
+        <p class="text-muted-2" style="font-size:13.6px">Pick a solution from the library — the prompt is assembled
+          from its real record (state, sector, SDG goal, beneficiaries and outcomes).</p>
+
+        <label class="filter-label">Solution record</label>
+        <select class="form-select mb-3" id="sol-select"><option value="">Loading solutions…</option></select>
+
+        <label class="filter-label">Content type</label>
+        <div class="pill-row mb-3" id="type-pills">
+          <button class="chip-btn on" data-type="video"><i class="bi bi-camera-reel me-1"></i>Awareness video</button>
+          <button class="chip-btn" data-type="reel"><i class="bi bi-phone me-1"></i>Vertical reel</button>
+          <button class="chip-btn" data-type="image"><i class="bi bi-image me-1"></i>Campaign poster</button>
+          <button class="chip-btn" data-type="voice"><i class="bi bi-mic me-1"></i>Audio narration</button>
+        </div>
+
+        <label class="filter-label">Duration / format</label>
+        <select class="form-select mb-3" id="dur-select">
+          <option value="15 seconds">15 seconds</option>
+          <option value="30 seconds">30 seconds</option>
+          <option value="45 seconds">45 seconds</option>
+          <option value="60 seconds">60 seconds</option>
+        </select>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-green" id="btn-generate"><i class="bi bi-stars me-1"></i> Generate prompt</button>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-blue flex-grow-1" id="btn-copy"><i class="bi bi-clipboard me-1"></i> Copy</button>
+            <a class="btn btn-blue flex-grow-1" href="https://higgsfield.ai" target="_blank" rel="noopener noreferrer">
+              <i class="bi bi-box-arrow-up-right me-1"></i> Open Higgsfield</a>
+          </div>
+        </div>
+        <p class="text-muted-2 mt-2 mb-0" style="font-size:12.4px">
+          <i class="bi bi-shield-check me-1"></i>Prompts are built in your browser — no solution data leaves this page.</p>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="mb-0">Your prompt</h5>
+          <span class="count-badge" id="prompt-meta">—</span>
+        </div>
+        <div class="prompt-box" id="prompt-out">Choose a solution and click “Generate prompt”.</div>
+        <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+          <small class="text-muted-2" id="char-count">0 characters</small>
+          <small class="text-muted-2"><i class="bi bi-info-circle me-1"></i>Paste it into Higgsfield AI after opening the site.</small>
+        </div>
+      </div>
+
+      <div class="panel panel-pad mt-4">
+        <h5><i class="bi bi-diagram-3 me-1 text-success"></i> How it works</h5>
+        <div class="d-flex gap-3 mb-3">
+          <span class="step-num">1</span>
+          <div><strong>Pick a solution</strong><br><span class="text-muted-2" style="font-size:14px">Any published record from the Explore library.</span></div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <span class="step-num">2</span>
+          <div><strong>Generate &amp; copy the prompt</strong><br><span class="text-muted-2" style="font-size:14px">The prompt includes state, sector, SDG goal and measured outcomes.</span></div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <span class="step-num">3</span>
+          <div><strong>Open Higgsfield AI</strong><br><span class="text-muted-2" style="font-size:14px">higgsfield.ai opens in a new tab — paste the prompt into the video or image generator.</span></div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <span class="step-num">4</span>
+          <div><strong>Generate the media</strong><br><span class="text-muted-2" style="font-size:14px">Choose a model (Kling 4.5, Seedance 2.5, Nano Banana 3…) and render.</span></div>
+        </div>
+        <div class="d-flex gap-3">
+          <span class="step-num">5</span>
+          <div><strong>Share the story</strong><br><span class="text-muted-2" style="font-size:14px">Download the file and use it in campaigns, reports or training — then link it back to the solution record.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= models ================= -->
+  <h4 class="mb-3" id="models">Popular models on Higgsfield</h4>
+  <div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+      <a class="model-card d-block text-decoration-none" style="color:inherit" href="https://higgsfield.ai/ai/video?model=kling_4_5_preview" target="_blank" rel="noopener noreferrer">
+        <div class="m-ico" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)"><i class="bi bi-camera-reel"></i></div>
+        <h6 class="mb-1">Kling 4.5</h6>
+        <p class="text-muted-2 mb-2" style="font-size:13.4px">Latest video model — strong animation and motion for explainer clips.</p>
+        <span class="ext-badge text-success"><i class="bi bi-box-arrow-up-right me-1"></i>Open generator</span>
+      </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <a class="model-card d-block text-decoration-none" style="color:inherit" href="https://higgsfield.ai/ai/video?model=seedance_2_5&resolution=1080p" target="_blank" rel="noopener noreferrer">
+        <div class="m-ico" style="background:linear-gradient(135deg,#0ea5e9,#0369a1)"><i class="bi bi-film"></i></div>
+        <h6 class="mb-1">Seedance 2.5</h6>
+        <p class="text-muted-2 mb-2" style="font-size:13.4px">Advanced cinematic video model with up to 4K output.</p>
+        <span class="ext-badge text-success"><i class="bi bi-box-arrow-up-right me-1"></i>Open generator</span>
+      </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <a class="model-card d-block text-decoration-none" style="color:inherit" href="https://higgsfield.ai/ai/image?model=nano-banana-3" target="_blank" rel="noopener noreferrer">
+        <div class="m-ico" style="background:linear-gradient(135deg,#f59e0b,#b45309)"><i class="bi bi-image"></i></div>
+        <h6 class="mb-1">Nano Banana 3</h6>
+        <p class="text-muted-2 mb-2" style="font-size:13.4px">Google's flagship image model — posters, infographics, banners.</p>
+        <span class="ext-badge text-success"><i class="bi bi-box-arrow-up-right me-1"></i>Open generator</span>
+      </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <a class="model-card d-block text-decoration-none" style="color:inherit" href="https://higgsfield.ai/supercomputer?model=openai/gpt-6.3-astra" target="_blank" rel="noopener noreferrer">
+        <div class="m-ico" style="background:linear-gradient(135deg,#0f7b4f,#06513a)"><i class="bi bi-cpu"></i></div>
+        <h6 class="mb-1">Supercomputer Agent</h6>
+        <p class="text-muted-2 mb-2" style="font-size:13.4px">Agent-powered production for multi-step creative workflows.</p>
+        <span class="ext-badge text-success"><i class="bi bi-box-arrow-up-right me-1"></i>Open generator</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ================= use cases ================= -->
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        <h5><i class="bi bi-lightbulb me-1 text-success"></i> What can you create for SDG communication?</h5>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">Solution explainer videos</div>
+            <p class="text-muted-2" style="font-size:13.4px">A 30-second clip explaining what the initiative does and who it benefits.</p>
+          </div>
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">District story reels</div>
+            <p class="text-muted-2" style="font-size:13.4px">Vertical reels for social media highlighting one state's success.</p>
+          </div>
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">Campaign posters</div>
+            <p class="text-muted-2" style="font-size:13.4px">Static visuals for SDG days (Water, Health, Climate…) using real figures.</p>
+          </div>
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">Audio narrations</div>
+            <p class="text-muted-2" style="font-size:13.4px">Voice-over scripts for radio spots, presentations and training modules.</p>
+          </div>
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">Case-study summaries</div>
+            <p class="text-muted-2" style="font-size:13.4px">Short videos summarising the 12-section case studies for stakeholders.</p>
+          </div>
+          <div class="col-md-6">
+            <div class="tag tag-green w-100 text-center mb-1">Training material</div>
+            <p class="text-muted-2" style="font-size:13.4px">Visual aids for capacity-building workshops of nodal officers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="panel panel-pad">
+        <h5><i class="bi bi-exclamation-triangle me-1" style="color:#f0a202"></i> Please note</h5>
+        <ul class="mb-3" style="font-size:14px">
+          <li>Higgsfield AI is an <strong>external third-party service</strong> (higgsfield.ai) — it opens in a new tab and has its own terms, privacy policy and pricing.</li>
+          <li>This portal is <strong>not affiliated with or endorsed by Higgsfield</strong>; the integration only generates prompt text locally.</li>
+          <li>Prompts contain only the public fields of the selected demonstration record — <strong>no account data is shared</strong>.</li>
+          <li>Generated media should be reviewed for accuracy before publication, and demo-data labels must be kept.</li>
+          <li>Model availability and free credits change over time — check the Higgsfield site for current offers.</li>
+        </ul>
+        <div class="demo-note mb-0">
+          <i class="bi bi-info-circle-fill me-1"></i>All solution records used in prompts here are
+          <strong>demonstration data</strong> from this project's sample database.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let SOLUTIONS = [], TYPE = 'video';
+
+const TYPE_LABEL = { video: 'awareness video', reel: 'vertical social reel', image: 'campaign poster/infographic', voice: 'audio narration' };
+const STYLE_HINT = {
+  video: 'cinematic documentary style, natural lighting, smooth camera movement, realistic footage of rural and urban India',
+  reel: 'fast-paced vertical social reel, bold captions, upbeat rhythm, 9:16 aspect ratio, mobile-first framing',
+  image: 'clean government campaign poster, flat illustration mixed with photography, strong typography, plenty of empty space for text',
+  voice: 'warm professional voice-over, clear Indian English diction, steady pace, subtle ambient background'
+};
+
+(async function () {
+  await SDG.initPage('higgsfield');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration portal:</strong> prompts are generated from the sample records in this project's demo database.
+    Higgsfield AI is an external service — this page only prepares prompt text for you to paste there.</div>`;
+
+  try {
+    const r = await SDG.api('/api/solutions?limit=100&sort=popular');
+    SOLUTIONS = r.items;
+    const sel = document.getElementById('sol-select');
+    sel.innerHTML = '<option value="">Choose a solution…</option>' +
+      SOLUTIONS.map(s => `<option value="${s.id}">${SDG.esc(s.title)} — ${SDG.esc(s.state)}</option>`).join('');
+    sel.addEventListener('change', generate);
+  } catch (e) {
+    document.getElementById('sol-select').innerHTML = '<option value="">Could not load solutions</option>';
+  }
+
+  document.querySelectorAll('#type-pills .chip-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#type-pills .chip-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); TYPE = b.dataset.type; generate();
+  }));
+  document.getElementById('dur-select').addEventListener('change', generate);
+  document.getElementById('btn-generate').addEventListener('click', generate);
+  document.getElementById('btn-copy').addEventListener('click', async () => {
+    const txt = document.getElementById('prompt-out').textContent;
+    if (!txt || txt.startsWith('Choose a solution')) { SDG.toast('Generate a prompt first.', 'err'); return; }
+    try { await navigator.clipboard.writeText(txt); SDG.toast('Prompt copied to clipboard.'); }
+    catch (e) { SDG.toast('Could not copy — select the text manually.', 'err'); }
+  });
+})();
+
+function generate() {
+  const id = Number(document.getElementById('sol-select').value);
+  const s = SOLUTIONS.find(x => x.id === id);
+  const out = document.getElementById('prompt-out');
+  if (!s) { out.textContent = 'Choose a solution and click “Generate prompt”.'; document.getElementById('prompt-meta').textContent = '—'; document.getElementById('char-count').textContent = '0 characters'; return; }
+
+  const g = SDG.sdg(s.sdg_goal);
+  const dur = document.getElementById('dur-select').value;
+  const state = s.state, district = s.district || state;
+  const ben = SDG.num(s.target_beneficiaries), cost = SDG.inr(s.project_cost);
+
+  const prompts = {
+    video: `Create a ${dur} awareness video about the "${s.title}" initiative in ${district}, ${state}, India.
+
+CONTEXT: Implemented by the ${s.department || 'state government'} under SDG ${g.id} — ${g.name} (${s.sector} sector). It reached approximately ${ben} beneficiaries with a documented investment of ${cost}.
+
+STORY ARC:
+1. Open with wide establishing shots of ${state} — landscapes, towns and villages of ${district}.
+2. Show the problem: ${firstSentence(s.challenges)}
+3. Show the solution in action: ${firstSentence(s.methodology)}
+4. Show the impact: ${firstSentence(s.outcomes)}
+5. End with a hopeful forward-looking shot and the text "SDG ${g.id}: ${g.name} — ${state}".
+
+STYLE: ${STYLE_HINT.video}. Duration ${dur}. Include lower-third captions with key figures (${ben} beneficiaries, ${cost} investment). No text watermarks.`,
+
+    reel: `Create a ${dur} vertical 9:16 social reel (Reels / Shorts style) titled "${shortTitle(s.title)} — ${state}'s SDG story".
+
+BEATS (one shot per beat, quick cuts):
+- Hook (first 2 seconds): "What if ${firstClause(s.outcomes)}"
+- Problem: ${firstSentence(s.challenges)}
+- Solution: ${firstSentence(s.methodology)}
+- Result: ${firstSentence(s.outcomes)}
+- CTA: "Read the full case study — SDG Knowledge Hub"
+
+FACTS TO SHOW AS TEXT OVERLAYS: SDG ${g.id} (${g.name}) · ${s.sector} · ${district}, ${state} · ${ben} beneficiaries.
+
+STYLE: ${STYLE_HINT.reel}. Trending audio placeholder, captions burned in, energetic but professional tone.`,
+
+    image: `Design a ${dur == '15 seconds' ? 'square' : 'landscape'} campaign poster for the "${s.title}" programme of ${state}, India.
+
+LAYOUT:
+- Headline: "${posterHeadline(s)}" (max 8 words)
+- Sub-headline: "SDG ${g.id}: ${g.name} · ${s.sector}"
+- Key figures block: ${ben} beneficiaries · ${cost} investment · ${district}, ${state}
+- One-line summary: ${firstSentence(s.outcomes)}
+- Footer: "Source: SDG Knowledge Hub — demonstration record"
+
+VISUAL: ${STYLE_HINT.image}. Colour palette: deep green (#0f7b4f), navy blue (#0b4f8a) and white — matching government communications. High contrast, readable from a distance, print-ready.`,
+
+    voice: `Write and perform a ${dur} audio narration script for radio/social audio about "${s.title}" (${state}).
+
+SCRIPT STRUCTURE:
+- 0-5s: Hook — "${firstClause(s.outcomes)}"
+- 5-15s: The challenge — ${firstSentence(s.challenges)}
+- 15-30s: What was done — ${firstSentence(s.methodology)}
+- 30-45s: Results — ${firstSentence(s.outcomes)}
+- End: "A demonstration record from the SDG Knowledge Hub. SDG ${g.id}: ${g.name}."
+
+STYLE: ${STYLE_HINT.voice}. Total length about ${dur} of speech (roughly ${Math.round(parseInt(dur) * 2.4)} words). Tone: credible, warm, government-communications appropriate — no hype.`
+  };
+
+  const p = prompts[TYPE];
+  out.textContent = p;
+  document.getElementById('prompt-meta').textContent = `${TYPE_LABEL[TYPE]} · ${dur}`;
+  document.getElementById('char-count').textContent = `${p.length} characters`;
+}
+
+function firstSentence(t) {
+  t = String(t || '').trim();
+  if (!t) return 'the initiative addressed a documented service gap.';
+  const m = t.match(/^.*?[.!?](\s|$)/);
+  const s = m ? m[0].trim() : t;
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+function firstClause(t) {
+  const s = firstSentence(t).replace(/[.!?]+$/, '');
+  return s.length > 110 ? s.slice(0, 107) + '…' : s;
+}
+function shortTitle(t) { return t.length > 42 ? t.slice(0, 40) + '…' : t; }
+function posterHeadline(s) {
+  const words = String(s.title).replace(/[–—:-].*$/, '').trim().split(/\s+/);
+  return words.length > 8 ? words.slice(0, 8).join(' ') : words.join(' ');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Us | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / About Us</div>
+    <h1>About the SDG Knowledge Hub</h1>
+    <p>A shared knowledge library where Sustainable Development Goal solutions and successful initiatives from different Indian states can be stored, searched, compared and reused.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel panel-pad">
+        <h4>Our purpose</h4>
+        <p>India's states run thousands of development programmes every year. Many of them work — but their documentation
+          stays inside departmental files, and other states end up re-inventing solutions that already exist.</p>
+        <p>The <strong>SDG Knowledge Hub – India</strong> brings those records into one open, searchable library so that
+          government departments, students, researchers, NGOs and social organisations can:</p>
+        <ul>
+          <li><strong>Discover</strong> proven solutions by state, district, SDG goal, sector, year or keyword.</li>
+          <li><strong>Compare</strong> two or more initiatives side by side — cost, duration, beneficiaries, approach and impact.</li>
+          <li><strong>Learn</strong> from detailed case studies covering problem, objectives, steps, resources, technologies,
+            challenges, results, lessons and recommendations.</li>
+          <li><strong>Reuse</strong> a working model in another state, and submit the adaptation back to the library.</li>
+        </ul>
+
+        <h4 class="mt-4">What is in a solution record</h4>
+        <div class="row g-2 mt-1">
+          ${['Solution title & description', 'State and district', 'Department / organisation',
+             'SDG goal (1–17) and sector', 'Implementation year and duration', 'Target beneficiaries',
+             'Challenges addressed', 'Solution methodology', 'Technologies used',
+             'Project cost (₹)', 'Outcomes and measurable results', 'Images and supporting documents',
+             'Tags and keywords'].map(x => `<div class="col-md-6"><span class="tag tag-green w-100 text-center">${x}</span></div>`).join('')}
+        </div>
+
+        <h4 class="mt-4" id="roles">User roles and access</h4>
+        <div class="table-wrap mt-2">
+          <table class="table-sdg">
+            <thead><tr><th>Role</th><th>Can do</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag tag-red">Administrator</span></td>
+                <td>Approve, publish, edit, feature and delete records; manage users and roles; view all submissions and comments.</td>
+                <td>National SDG secretariat staff</td></tr>
+              <tr><td><span class="tag tag-amber">Contributor</span></td>
+                <td>Submit new solutions, upload images and documents, edit their own submissions (which enter the review queue).</td>
+                <td>State department nodal officers, researchers, NGOs</td></tr>
+              <tr><td><span class="tag tag-green">General User</span></td>
+                <td>Search, filter, compare, bookmark, download PDFs, export to Excel and post comments.</td>
+                <td>Students, journalists, citizens</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="mt-4" id="faq">Frequently asked questions</h4>
+        <div class="accordion mt-2" id="faq-acc">
+          ${[
+            ['Is the data on this site official?', 'No. Every solution, case study, cost and outcome in this build is <strong>demonstration data</strong> created to show how the platform works. It must not be cited as an official government statistic.'],
+            ['How do I get a solution published?', 'Create a contributor account, fill in the submission form and upload supporting documents. An administrator reviews it in the moderation panel and publishes it.'],
+            ['Can I use this for my own project?', 'Yes. The source code is organised into <code>server/</code> (backend), <code>public/</code> (frontend) and <code>database/</code> (SQLite) folders, with instructions in the README.'],
+            ['Does it work on mobile?', 'Yes. The layout is responsive across desktop, tablet and mobile, with collapsible navigation and touch-friendly map interactions.'],
+            ['How do I compare solutions?', 'Tick the <em>Compare</em> checkbox on any two to four solution cards, then open the Compare page for a side-by-side table and charts.'],
+            ['Can I download reports?', 'Yes — every solution has a generated PDF brief, search results export to Excel (CSV), and case studies link to downloadable reports.']
+          ].map(([q, a], i) => `
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button ${i ? 'collapsed' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#faq-${i}">
+                  ${q}</button>
+              </h2>
+              <div id="faq-${i}" class="accordion-collapse collapse ${i ? '' : 'show'}" data-bs-parent="#faq-acc">
+                <div class="accordion-body">${a}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="panel panel-pad sticky-side">
+        <h5>Platform at a glance</h5>
+        <div class="mt-3" id="about-stats"></div>
+        <hr class="divider-dash">
+        <h6>Technology</h6>
+        <div class="pill-row mb-3">
+          ${['HTML5', 'CSS3', 'JavaScript', 'Bootstrap 5', 'Node.js', 'REST API', 'SQLite', 'Chart.js', 'Interactive SVG map']
+            .map(t => `<span class="tag">${t}</span>`).join('')}
+        </div>
+        <h6>Project structure</h6>
+        <pre class="text-muted-2" style="font-size:12.4px;background:#f7fafc;padding:12px;border-radius:9px;overflow:auto">sdg-knowledge-hub/
+├── server.js          # HTTP server + REST API
+├── server/
+│   ├── db.js          # SQLite schema & helpers
+│   ├── seed.js        # sample solution records
+│   └── constants.js   # states, SDGs, sectors
+├── public/            # frontend pages & assets
+│   ├── *.html         # page templates
+│   ├── css/style.css
+│   ├── js/app.js
+│   └── vendor/        # bootstrap, chart.js, map
+└── database/
+    └── sdg_hub.db     # SQLite database (auto-created)</pre>
+        <div class="d-grid gap-2 mt-3">
+          <a class="btn btn-green" href="/add-solution">Submit a solution</a>
+          <a class="btn btn-outline-blue" href="/explore">Explore the library</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+(async function () {
+  await SDG.initPage('about');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration portal:</strong> this is a working sample project with local sample data.</div>`;
+  try {
+    const s = await SDG.api('/api/stats');
+    document.getElementById('about-stats').innerHTML = [
+      ['Solutions', SDG.num(s.published)], ['States & UTs', s.states], ['SDG goals', s.goals + ' / 17'],
+      ['Case studies', s.caseStudies], ['Beneficiaries', SDG.num(s.beneficiaries)], ['Investment', SDG.inr(s.totalCost)]
+    ].map(([l, v]) => `<div class="d-flex justify-content-between py-1" style="border-bottom:1px solid var(--line);font-size:14px">
+      <span class="text-muted-2">${l}</span><strong>${v}</strong></div>`).join('');
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

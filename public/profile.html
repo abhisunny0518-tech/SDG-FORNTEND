@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Profile | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Profile</div>
+    <h1>My Profile</h1>
+    <p>Manage your account details, review your submissions and your bookmarked solutions.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div id="denied" class="panel panel-pad text-center py-5" style="display:none">
+    <i class="bi bi-person-lock" style="font-size:44px;color:#c9d7e3"></i>
+    <h4 class="mt-2">You are not logged in</h4>
+    <p class="text-muted-2">Log in to view and edit your profile.</p>
+    <a class="btn btn-blue" href="/login?next=/profile">Log in</a>
+  </div>
+
+  <div id="profile" style="display:none">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="panel panel-pad text-center">
+          <div class="avatar mx-auto mb-3" style="width:78px;height:78px;font-size:32px" id="p-avatar">–</div>
+          <h4 class="mb-0" id="p-name">—</h4>
+          <p class="text-muted-2" id="p-email" style="font-size:14px"></p>
+          <div class="pill-row justify-content-center mb-3" id="p-tags"></div>
+          <dl class="kv text-start" style="grid-template-columns:120px 1fr">
+            <dt>Role</dt><dd id="p-role">—</dd>
+            <dt>State</dt><dd id="p-state">—</dd>
+            <dt>Organisation</dt><dd id="p-org">—</dd>
+            <dt>Member since</dt><dd id="p-joined">—</dd>
+          </dl>
+          <div class="d-grid gap-2 mt-3">
+            <button class="btn btn-ghost" id="btn-logout"><i class="bi bi-box-arrow-right me-1"></i> Log out</button>
+            <a class="btn btn-outline-blue" href="/add-solution"><i class="bi bi-plus-circle me-1"></i> Submit a solution</a>
+          </div>
+        </div>
+
+        <div class="panel panel-pad mt-4">
+          <h5 class="mb-3">Account statistics</h5>
+          <div class="row g-3 text-center">
+            <div class="col-4"><div class="stat-value" style="font-size:1.3rem" id="s-sub">0</div>
+              <div class="stat-label" style="font-size:11px">Submissions</div></div>
+            <div class="col-4"><div class="stat-value" style="font-size:1.3rem" id="s-bm">0</div>
+              <div class="stat-label" style="font-size:11px">Bookmarks</div></div>
+            <div class="col-4"><div class="stat-value" style="font-size:1.3rem" id="s-pub">0</div>
+              <div class="stat-label" style="font-size:11px">Published</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="panel panel-pad">
+          <h5 class="mb-3">Edit account details</h5>
+          <div class="alert alert-danger" id="p-error" style="display:none;font-size:13.5px"></div>
+          <form id="profile-form" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Full name</label>
+                <input class="form-control" id="u-name">
+                <div class="invalid-feedback" data-for="name"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email <small class="text-muted-2">(cannot be changed)</small></label>
+                <input class="form-control" id="u-email" readonly disabled>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">State / UT</label>
+                <select class="form-select" id="u-state"><option value="">—</option></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Department / Organisation</label>
+                <input class="form-control" id="u-org">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Short bio</label>
+                <textarea class="form-control" id="u-bio" rows="2" maxlength="500"></textarea>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">New password <small class="text-muted-2">(leave blank to keep current)</small></label>
+                <input class="form-control" id="u-pass" type="password" autocomplete="new-password">
+                <div class="invalid-feedback" data-for="password"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Confirm new password</label>
+                <input class="form-control" id="u-confirm" type="password" autocomplete="new-password">
+                <div class="invalid-feedback" data-for="confirm"></div>
+              </div>
+            </div>
+            <button class="btn btn-green mt-3" type="submit"><i class="bi bi-save me-1"></i> Save changes</button>
+          </form>
+        </div>
+
+        <div class="panel panel-pad mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">My submissions <span class="count-badge" id="s-sub-count">0</span></h5>
+            <a class="btn btn-sm btn-outline-green" href="/add-solution">New submission</a>
+          </div>
+          <div id="my-solutions"></div>
+        </div>
+
+        <div class="panel panel-pad mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Bookmarked solutions <span class="count-badge" id="s-bm-count">0</span></h5>
+            <button class="btn btn-sm btn-ghost" id="clear-bm">Clear all</button>
+          </div>
+          <div id="my-bookmarks"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+(async function () {
+  await SDG.initPage('profile');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration portal:</strong> accounts exist only in the local sample database.</div>`;
+
+  if (!SDG.user) { document.getElementById('denied').style.display = 'block'; return; }
+  document.getElementById('profile').style.display = 'block';
+  const u = SDG.user;
+
+  document.getElementById('p-avatar').textContent = u.name[0] || '?';
+  document.getElementById('p-name').textContent = u.name;
+  document.getElementById('p-email').textContent = u.email;
+  document.getElementById('p-role').innerHTML = `<span class="tag ${u.role === 'admin' ? 'tag-red' : u.role === 'contributor' ? 'tag-amber' : 'tag-green'}">${SDG.esc(u.role)}</span>`;
+  document.getElementById('p-state').textContent = u.state || '—';
+  document.getElementById('p-org').textContent = u.organisation || '—';
+  document.getElementById('p-joined').textContent = SDG.date(u.created_at);
+  document.getElementById('p-tags').innerHTML = (u.role === 'admin'
+    ? '<span class="tag tag-red">Can approve &amp; publish</span>' : u.role === 'contributor'
+      ? '<span class="tag tag-amber">Can submit solutions</span>' : '<span class="tag tag-green">Browse &amp; compare</span>');
+
+  document.getElementById('u-name').value = u.name;
+  document.getElementById('u-email').value = u.email;
+  document.getElementById('u-org').value = u.organisation || '';
+  document.getElementById('u-bio').value = u.bio || '';
+  const stSel = document.getElementById('u-state');
+  SDG.states.forEach(s => stSel.add(new Option(s, s)));
+  stSel.value = u.state || '';
+
+  document.getElementById('btn-logout').addEventListener('click', () => SDG.logout());
+
+  // ---- profile save
+  document.getElementById('profile-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    document.querySelectorAll('#profile-form .invalid-feedback').forEach(x => x.style.display = 'none');
+    document.getElementById('p-error').style.display = 'none';
+    const password = document.getElementById('u-pass').value;
+    const confirm = document.getElementById('u-confirm').value;
+    let ok = true;
+    const setErr = (k, m) => {
+      const el = document.querySelector(`#profile-form .invalid-feedback[data-for="${k}"]`);
+      if (!el) return; el.textContent = m; el.style.display = 'block'; if (m) ok = false;
+    };
+    setErr('name', document.getElementById('u-name').value.trim().length < 2 ? 'Name is too short.' : '');
+    setErr('password', password && password.length < 8 ? 'Password must be at least 8 characters.' : '');
+    setErr('confirm', password && password !== confirm ? 'Passwords do not match.' : '');
+    if (!ok) return;
+    try {
+      const r = await SDG.api('/api/auth/profile', { method: 'PUT', body: {
+        name: document.getElementById('u-name').value.trim(), state: stSel.value,
+        organisation: document.getElementById('u-org').value.trim(), bio: document.getElementById('u-bio').value,
+        password: password || undefined, confirm: password || undefined
+      }});
+      SDG.user = r.user; window.__USER__ = r.user;
+      SDG.toast(r.message); SDG.renderChrome();
+      document.getElementById('p-name').textContent = r.user.name;
+      document.getElementById('p-state').textContent = r.user.state || '—';
+      document.getElementById('p-org').textContent = r.user.organisation || '—';
+      document.getElementById('u-pass').value = document.getElementById('u-confirm').value = '';
+    } catch (err) {
+      const box = document.getElementById('p-error'); box.style.display = 'block';
+      box.textContent = (err.data && err.data.errors && Object.values(err.data.errors)[0]) || err.message;
+    }
+  });
+
+  // ---- submissions
+  try {
+    const mine = await SDG.api('/api/my/solutions');
+    document.getElementById('s-sub-count').textContent = mine.items.length;
+    document.getElementById('s-sub').textContent = mine.items.length;
+    document.getElementById('s-pub').textContent = mine.items.filter(x => x.status === 'published').length;
+    document.getElementById('my-solutions').innerHTML = mine.items.length ? mine.items.map(s => `
+      <div class="d-flex justify-content-between align-items-center py-2 gap-2" style="border-bottom:1px solid var(--line);flex-wrap:wrap">
+        <div style="flex:1;min-width:200px;font-size:14px">
+          <a href="/explore?id=${s.id}"><strong>${SDG.esc(s.title)}</strong></a><br>
+          <small class="text-muted-2">${SDG.esc(s.state)} · ${SDG.date(s.created_at)} · ${SDG.num(s.views)} views</small>
+        </div>
+        <span class="tag ${s.status === 'published' ? 'tag-green' : s.status === 'pending' ? 'tag-amber' : s.status === 'rejected' ? 'tag-red' : 'tag-grey'}">${SDG.esc(s.status)}</span>
+      </div>`).join('') : SDG.empty('bi-folder2', 'No submissions yet', 'Document your first initiative to share it with other states.');
+  } catch (e) {}
+
+  // ---- bookmarks
+  loadBookmarks();
+  document.getElementById('clear-bm').addEventListener('click', async () => {
+    const bm = await SDG.api('/api/bookmarks');
+    for (const item of bm.items) await SDG.api('/api/bookmarks', { method: 'POST', body: { solution_id: item.id } }).catch(() => {});
+    SDG.toast('Bookmarks cleared.'); loadBookmarks(); SDG.renderCompareBar();
+  });
+})();
+
+async function loadBookmarks() {
+  try {
+    const r = await SDG.api('/api/bookmarks');
+    document.getElementById('s-bm-count').textContent = r.items.length;
+    document.getElementById('s-bm').textContent = r.items.length;
+    document.getElementById('my-bookmarks').innerHTML = r.items.length ? r.items.map(s => `
+      <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--line)">
+        <div style="font-size:14px;flex:1">
+          <a href="/explore?id=${s.id}"><strong>${SDG.esc(s.title)}</strong></a><br>
+          <small class="text-muted-2">${SDG.esc(s.state)} · ${SDG.inr(s.project_cost)}</small>
+        </div>
+        <button class="btn btn-sm btn-ghost text-danger" data-id="${s.id}"><i class="bi bi-bookmark-x"></i></button>
+      </div>`).join('') : SDG.empty('bi-bookmark', 'No bookmarks yet', 'Save solutions you want to revisit or replicate.');
+    document.querySelectorAll('#my-bookmarks button[data-id]').forEach(b => b.addEventListener('click', async () => {
+      await SDG.api('/api/bookmarks', { method: 'POST', body: { solution_id: Number(b.dataset.id) } });
+      loadBookmarks();
+    }));
+  } catch (e) {}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+# SDG Knowledge Hub – India
+
+A modern, responsive, full-stack knowledge platform where **Sustainable Development Goal (SDG) solutions and
+successful initiatives from different Indian states** can be stored, searched, compared and reused.
+
+> **Discover. Compare. Reuse. Transform India.**
+
+Government departments, students, researchers, NGOs and social organisations can learn from proven projects
+implemented in other states instead of starting from scratch.
+
+---
+
+## 1. Features
+
+| Area | What is included |
+|---|---|
+| **Homepage** | Hero with search bar, live statistics (solutions, states, SDG goals, case studies, beneficiaries, investment), recently added solutions, popular initiatives, interactive India map, SDG coverage chart, featured case studies |
+| **Solution records** | Title, description, state, district, department, SDG goal (1–17), sector, implementation year & duration, target beneficiaries, challenges, methodology, technologies, project cost (₹), outcomes, images, supporting documents, tags |
+| **Search & filters** | Keyword, state/UT, district, SDG goal, sector, year range, cost range, minimum beneficiaries, project status, sorting, pagination, active-filter chips, result count |
+| **Compare** | Select 2–4 solutions → side-by-side table (state, SDG, cost, duration, beneficiaries, approach, challenges, results, lessons) + bar/doughnut charts, print button |
+| **Case studies** | All 12 required sections (overview → recommendations), images, at-a-glance sidebar, PDF download, comments, related case studies |
+| **Interactive India map** | All states & UTs from an SVG map, colour-coded by solution count / beneficiaries / cost, hover tooltips, click to filter, state leaderboard |
+| **Authentication** | Register, login, logout, session cookies (HttpOnly), scrypt password hashing, role-based access control |
+| **Roles** | **Administrator** – add/edit/delete/approve/publish/feature, manage users & roles, moderation queue · **Contributor** – submit solutions for review · **General User** – browse, compare, bookmark, comment |
+| **Dashboard** | KPIs, state-wise, SDG-wise, sector-wise and year-wise charts, cost-band analysis, impact chart, pipeline status, state ranking table with CSV export |
+| **Admin panel** | Review queue, approve/publish/reject/back-to-queue, feature flag, delete, user role management, all records, comments |
+| **Extra features** | PDF download per solution, share, bookmark, comments, Excel/CSV export of search results, related-solution recommendations, responsive design, admin moderation |
+| **Forms** | Client-side *and* server-side validation with clear inline error messages |
+
+### Tech stack
+
+* **Frontend:** HTML5, CSS3, vanilla JavaScript, Bootstrap 5, Chart.js (all vendored locally — works offline)
+* **Backend:** Node.js (no external dependencies, `node:http` REST API)
+* **Database:** SQLite via Node's built-in `node:sqlite`
+* **Map:** Interactive SVG map of India (`@svg-maps/india`, CC-BY-4.0)
+
+---
+
+## 2. Requirements
+
+* **Node.js 22.5 or newer** (uses the built-in `node:sqlite` module)
+  Check with `node --version`.
+* No `npm install` is needed — the project has **zero dependencies**.
+
+---
+
+## 3. How to run locally
+
+```bash
+cd sdg-knowledge-hub
+
+# start the server (first run automatically creates + seeds the database)
+node server.js
+```
+
+Then open **http://localhost:3000** in your browser.
+
+> Windows PowerShell note: if `npm` is blocked by execution policy, that does not matter —
+> just run `node server.js` directly.
+
+### Optional commands
+
+```bash
+npm start          # same as node server.js
+npm run seed       # re-seed the demo data (deletes nothing; only runs when the DB is empty)
+PORT=8080 node server.js   # run on another port
+```
+
+### Reset the demo data
+
+Delete `database/sdg_hub.db` and restart the server — the schema and sample records are recreated automatically.
+
+---
+
+## 4. Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | `admin@sdghub.in` | `Admin@123` |
+| Contributor | `contributor@sdghub.in` | `Contrib@123` |
+| General user | `researcher@sdghub.in` | `User@1234` |
+
+---
+
+## 5. Project structure
+
+```
+sdg-knowledge-hub/
+├── server.js                 # HTTP server, routing, REST API, auth, uploads, PDF & CSV export
+├── package.json              # scripts (zero dependencies)
+├── server/
+│   ├── db.js                 # SQLite connection, schema, password hashing, session helpers
+│   ├── seed.js               # 42 sample solution records + 8 case studies + demo users
+│   └── constants.js          # 36 states/UTs, 17 SDG goals, sectors, map ids
+├── public/                   # FRONTEND
+│   ├── index.html            # homepage
+│   ├── explore.html          # search, filters, map view + solution detail page
+│   ├── compare.html          # comparison table & charts
+│   ├── case-studies.html     # case study listing
+│   ├── case-study.html       # single case study (12 sections)
+│   ├── map.html              # full interactive India map + leaderboard
+│   ├── add-solution.html     # submission form (validated, with uploads)
+│   ├── dashboard.html        # analytics dashboard
+│   ├── admin.html            # administration & moderation
+│   ├── login.html / register.html / profile.html
+│   ├── about.html / 404.html
+│   ├── css/style.css         # design system (green / white / blue)
+│   ├── js/app.js             # shared nav, API client, cards, compare tray, toasts
+│   ├── vendor/               # bootstrap, chart.js, india-states.svg (local copies)
+│   └── uploads/              # uploaded images & documents
+└── database/
+    └── sdg_hub.db            # SQLite database (auto-created)
+```
+
+---
+
+## 6. REST API
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/meta` | – | states, SDGs, sectors, statuses |
+| GET | `/api/stats` | – | homepage statistics |
+| GET | `/api/dashboard` | – | analytics for charts |
+| GET | `/api/solutions` | – | search & filter (`q,state,district,sdg,sector,yearFrom,yearTo,costMin,costMax,benefMin,status,sort,page,limit`) |
+| GET | `/api/solutions/:id` | – | single record (+ related, comments, documents) |
+| POST | `/api/solutions` | contributor/admin | create record |
+| PUT | `/api/solutions/:id` | owner/admin | update record |
+| DELETE | `/api/solutions/:id` | admin | delete record |
+| POST | `/api/solutions/:id/moderate` | admin | approve / publish / reject / pending |
+| POST | `/api/solutions/:id/feature` | admin | toggle featured flag |
+| POST | `/api/solutions/:id/upload` | owner/admin | image + document upload (multipart) |
+| DELETE | `/api/documents/:id` | owner/admin | remove document |
+| GET | `/api/solutions/:id/pdf` | – | generated PDF brief |
+| GET | `/api/export/csv` | – | export search results (Excel-compatible CSV) |
+| GET/POST | `/api/bookmarks` | user | list / toggle bookmarks |
+| GET | `/api/compare?ids=1,2` | – | 2–4 solutions for comparison |
+| GET | `/api/case-studies` · `/api/case-studies/:slug` | – | case studies |
+| POST | `/api/solutions/:id/comments` | – | post comment |
+| POST | `/api/auth/register` · `/login` · `/logout` | – | authentication |
+| GET | `/api/auth/me` | – | current user |
+| PUT | `/api/auth/profile` | user | update profile / password |
+| GET | `/api/my/solutions` | user | own submissions |
+| GET | `/api/admin/queue` · `/api/admin/users` | admin | moderation & users |
+| POST | `/api/admin/users/:id/role` | admin | change role |
+
+---
+
+## 7. Important note on data
+
+**All solution records, case studies, costs, beneficiary numbers and outcomes in this build are
+DEMONSTRATION / SAMPLE data** created to demonstrate the platform. They are clearly labelled as such
+on every page (banner on the homepage, page headers, case studies and generated PDFs) and must **not**
+be cited as official government statistics.
+
+---
+
+## 8. Licence & map attribution
+
+* Code: MIT
+* India SVG map: [@svg-maps/india](https://github.com/VictorCazanave/svg-maps) (CC-BY-4.0)
+* Bootstrap (MIT), Chart.js (MIT)

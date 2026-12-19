@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/api/[[...path]]" }
+  ],
+  "functions": {
+    "api/[[...path]].js": {
+      "includeFiles": "public/**",
+      "maxDuration": 30
+    }
+  }
+}

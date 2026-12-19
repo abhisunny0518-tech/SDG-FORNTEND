@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare Solutions | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Compare</div>
+    <h1>Compare Solutions</h1>
+    <p>Select two or more initiatives and compare state, SDG goal, project cost, duration, beneficiaries, approach, challenges and impact — in a table and in charts.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="panel panel-pad sticky-side">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="mb-0">Your selection</h5>
+          <button class="btn btn-sm btn-ghost" id="clear-all">Clear</button>
+        </div>
+        <p class="text-muted-2" style="font-size:13px">Tick “Compare” on any solution card to add it here (2-4 items).</p>
+        <div id="selection-list" class="mb-3"></div>
+
+        <label class="filter-label">Or add by search</label>
+        <input class="form-control mb-2" id="pick-q" placeholder="Type a solution title…">
+        <div id="pick-results" style="max-height:230px;overflow:auto"></div>
+        <hr class="divider-dash">
+        <label class="filter-label">Quick picks (same sector)</label>
+        <div id="quick-picks"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <div id="compare-empty" class="panel panel-pad">
+        <div class="empty-state">
+          <i class="bi bi-columns-gap"></i>
+          <h5 style="color:var(--blue-900)">Nothing selected yet</h5>
+          <p>Choose at least two solutions from the panel on the left, or browse <a href="/explore">Explore Solutions</a> and tick the Compare checkbox on any card.</p>
+          <a class="btn btn-blue" href="/explore">Browse solutions</a>
+        </div>
+      </div>
+
+      <div id="compare-view" style="display:none">
+        <div class="panel panel-pad mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5 class="mb-0">Side-by-side comparison <span class="count-badge" id="cmp-count"></span></h5>
+          <div class="pill-row">
+            <button class="btn btn-sm btn-ghost" id="btn-table"><i class="bi bi-table me-1"></i> Table</button>
+            <button class="btn btn-sm btn-ghost" id="btn-charts"><i class="bi bi-bar-chart-line me-1"></i> Charts</button>
+            <button class="btn btn-sm btn-outline-blue" id="btn-print"><i class="bi bi-printer me-1"></i> Print</button>
+          </div>
+        </div>
+
+        <div id="pane-table">
+          <div class="table-wrap">
+            <table class="table-sdg" id="cmp-table"></table>
+          </div>
+        </div>
+
+        <div id="pane-charts" style="display:none">
+          <div class="row g-4">
+            <div class="col-md-6"><div class="panel panel-pad">
+              <h6>Project cost (₹)</h6><div class="chart-box"><canvas id="ch-cost" height="260"></canvas></div>
+            </div></div>
+            <div class="col-md-6"><div class="panel panel-pad">
+              <h6>Target beneficiaries</h6><div class="chart-box"><canvas id="ch-ben" height="260"></canvas></div>
+            </div></div>
+            <div class="col-md-6"><div class="panel panel-pad">
+              <h6>Cost per beneficiary (₹)</h6><div class="chart-box"><canvas id="ch-cpb" height="260"></canvas></div>
+            </div></div>
+            <div class="col-md-6"><div class="panel panel-pad">
+              <h6>SDG goal distribution</h6><div class="chart-box"><canvas id="ch-sdg" height="260"></canvas></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+const charts = [];
+(async function () {
+  await SDG.initPage('compare');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> all figures compared here are sample content created for this project.</div>`;
+  renderSelection();
+  renderQuickPicks();
+  if (SDG.compare.list().length >= 2) loadCompare();
+
+  document.getElementById('clear-all').addEventListener('click', () => SDG.compare.clear());
+  document.getElementById('btn-table').addEventListener('click', () => showPane('table'));
+  document.getElementById('btn-charts').addEventListener('click', () => showPane('charts'));
+  document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+  let t;
+  document.getElementById('pick-q').addEventListener('input', e => {
+    clearTimeout(t);
+    const q = e.target.value.trim();
+    if (q.length < 2) return document.getElementById('pick-results').innerHTML = '';
+    t = setTimeout(async () => {
+      const r = await SDG.api('/api/solutions?q=' + encodeURIComponent(q) + '&limit=6');
+      document.getElementById('pick-results').innerHTML = r.items.map(s => `
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--line)">
+          <div style="font-size:13.4px"><strong>${SDG.esc(s.title.slice(0, 42))}${s.title.length > 42 ? '…' : ''}</strong><br>
+            <small class="text-muted-2">${SDG.esc(s.state)}</small></div>
+          <button class="btn btn-sm btn-outline-green" data-id="${s.id}" data-title="${SDG.esc(s.title)}">Add</button>
+        </div>`).join('') || '<small class="text-muted-2">No matches.</small>';
+      document.getElementById('pick-results').querySelectorAll('button').forEach(b =>
+        b.addEventListener('click', () => { SDG.compare.add({ id: Number(b.dataset.id), title: b.dataset.title }); renderSelection(); }));
+    }, 250);
+  });
+})();
+
+function showPane(which) {
+  document.getElementById('pane-table').style.display = which === 'table' ? 'block' : 'none';
+  document.getElementById('pane-charts').style.display = which === 'charts' ? 'block' : 'none';
+}
+
+function renderSelection() {
+  const l = SDG.compare.list();
+  const box = document.getElementById('selection-list');
+  box.innerHTML = l.length ? l.map(x => `
+    <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--line)">
+      <span style="font-size:13.4px">${SDG.esc(x.title)}</span>
+      <button class="btn btn-sm btn-outline-danger border-0" data-id="${x.id}" title="Remove">
+        <i class="bi bi-x-lg"></i></button>
+    </div>`).join('') : '<small class="text-muted-2">No solutions selected.</small>';
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { SDG.compare.remove(Number(b.dataset.id)); renderSelection(); }));
+  document.getElementById('cmp-count').textContent = l.length;
+  if (l.length < 2) {
+    document.getElementById('compare-empty').style.display = 'block';
+    document.getElementById('compare-view').style.display = 'none';
+  }
+}
+
+async function renderQuickPicks() {
+  const box = document.getElementById('quick-picks');
+  try {
+    const r = await SDG.api('/api/solutions?sort=popular&limit=8');
+    box.innerHTML = r.items.map(s => `<button class="chip-btn mb-2 w-100 text-start" data-id="${s.id}" data-title="${SDG.esc(s.title)}">
+      <i class="bi bi-plus-circle me-1"></i>${SDG.esc(s.title.slice(0, 40))}${s.title.length > 40 ? '…' : ''}</button>`).join('');
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      SDG.compare.add({ id: Number(b.dataset.id), title: b.dataset.title }); renderSelection();
+    }));
+  } catch (e) {}
+}
+
+async function loadCompare() {
+  const l = SDG.compare.list();
+  if (l.length < 2) return;
+  document.getElementById('compare-empty').style.display = 'none';
+  document.getElementById('compare-view').style.display = 'block';
+  const box = document.getElementById('cmp-table');
+  box.innerHTML = `<tbody><tr><td>${SDG.loading('Loading comparison…')}</td></tr></tbody>`;
+
+  let data;
+  try { data = await SDG.api('/api/compare?ids=' + l.map(x => x.id).join(',')); }
+  catch (e) { box.innerHTML = `<tbody><tr><td>${SDG.empty('bi-exclamation-triangle', e.message)}</td></tr></tbody>`; return; }
+  const items = data.items;
+  if (items.length < 2) {
+    box.innerHTML = `<tbody><tr><td>${SDG.empty('bi-exclamation-triangle', 'Need at least two published solutions', 'One of your selections may no longer be published.')}</td></tr></tbody>`;
+    return;
+  }
+
+  const rows = [
+    ['State', s => SDG.esc(s.state) + (s.district ? ' / ' + SDG.esc(s.district) : '')],
+    ['SDG goal', s => { const g = SDG.sdg(s.sdg_goal); return `<span class="sdg-chip" style="background:${g.color}">SDG ${g.id}</span> ${SDG.esc(g.name)}`; }],
+    ['Sector', s => `<span class="tag tag-green">${SDG.esc(s.sector)}</span>`],
+    ['Department', s => SDG.esc(s.department || '—')],
+    ['Implementation year', s => SDG.esc(s.implementation_year || '—')],
+    ['Duration', s => SDG.esc(s.implementation_duration || '—')],
+    ['Project cost', s => `<strong>${SDG.inr(s.project_cost)}</strong>`],
+    ['Cost per beneficiary', s => `<strong>${SDG.inr(Math.round(s.project_cost / Math.max(s.target_beneficiaries, 1)))}</strong>`],
+    ['Target beneficiaries', s => `<strong>${SDG.num(s.target_beneficiaries)}</strong>`],
+    ['Implementation approach', s => `<span style="font-size:13.4px">${SDG.esc((s.methodology || '').slice(0, 320))}${(s.methodology || '').length > 320 ? '…' : ''}</span>`],
+    ['Challenges', s => `<span style="font-size:13.4px">${SDG.esc((s.challenges || '').slice(0, 260))}${(s.challenges || '').length > 260 ? '…' : ''}</span>`],
+    ['Technologies', s => `<span style="font-size:13.4px">${SDG.esc(s.technologies || '—')}</span>`],
+    ['Results &amp; impact', s => `<span style="font-size:13.4px">${SDG.esc((s.outcomes || '').slice(0, 320))}${(s.outcomes || '').length > 320 ? '…' : ''}</span>`],
+    ['Lessons learned', s => `<span style="font-size:13.4px">${SDG.esc((s.lessons || '').slice(0, 240)) || '—'}</span>`],
+    ['Action', s => `<a class="btn btn-sm btn-blue" href="/explore?id=${s.id}">View details</a>
+       <button class="btn btn-sm btn-ghost mt-1" onclick="SDG.compare.remove(${s.id})">Remove</button>`]
+  ];
+
+  box.innerHTML = `
+    <thead><tr><th style="min-width:170px">Attribute</th>
+      ${items.map(s => `<th style="min-width:230px">${SDG.esc(s.title)}
+        <div class="fw-normal text-uppercase" style="font-size:10.5px;letter-spacing:.06em;opacity:.85">${SDG.esc(s.state)}</div></th>`).join('')}
+    </tr></thead>
+    <tbody>
+      ${rows.map(([label, fn]) => `<tr><td><strong>${label}</strong></td>${items.map(s => `<td>${fn(s)}</td>`).join('')}</tr>`).join('')}
+    </tbody>`;
+
+  drawCharts(items);
+}
+
+function drawCharts(items) {
+  charts.forEach(c => c.destroy()); charts.length = 0;
+  const labels = items.map(s => s.title.length > 26 ? s.title.slice(0, 26) + '…' : s.title);
+  const colors = ['#0f7b4f', '#1d6fb8', '#f0a202', '#d1495b'];
+
+  charts.push(new Chart(document.getElementById('ch-cost'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Project cost (₹)', data: items.map(s => s.project_cost), backgroundColor: colors, borderRadius: 6 }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { type: 'logarithmic', grid: { color: '#eef3f7' } }, x: { grid: { display: false } } } }
+  }));
+  charts.push(new Chart(document.getElementById('ch-ben'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Beneficiaries', data: items.map(s => s.target_beneficiaries), backgroundColor: colors, borderRadius: 6 }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#eef3f7' } }, x: { grid: { display: false } } } }
+  }));
+  charts.push(new Chart(document.getElementById('ch-cpb'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: '₹ per beneficiary', data: items.map(s => Math.round(s.project_cost / Math.max(s.target_beneficiaries, 1))), backgroundColor: colors, borderRadius: 6 }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#eef3f7' } }, x: { grid: { display: false } } } }
+  }));
+  charts.push(new Chart(document.getElementById('ch-sdg'), {
+    type: 'doughnut',
+    data: {
+      labels: items.map(s => 'SDG ' + s.sdg_goal),
+      datasets: [{ data: items.map(() => 1), backgroundColor: items.map(s => SDG.sdg(s.sdg_goal).color), borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  }));
+}
+</script>
+</body>
+</html>

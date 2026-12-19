@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case Studies | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Case Studies</div>
+    <h1>Case Studies</h1>
+    <p>Detailed project documentation — overview, problem, objectives, location, implementation steps, resources, cost, technologies, challenges, results, lessons and recommendations for other states.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div class="panel panel-pad mb-4 d-flex gap-3 flex-wrap align-items-center">
+    <div style="flex:1;min-width:220px">
+      <label class="filter-label">Search case studies</label>
+      <input class="form-control" id="cs-q" placeholder="Title, state, SDG goal…">
+    </div>
+    <div style="min-width:190px">
+      <label class="filter-label">Filter by state</label>
+      <select class="form-select" id="cs-state"><option value="">All states</option></select>
+    </div>
+    <div style="min-width:180px">
+      <label class="filter-label">Filter by sector</label>
+      <select class="form-select" id="cs-sector"><option value="">All sectors</option></select>
+    </div>
+    <div class="align-self-end"><span class="count-badge" id="cs-count">—</span></div>
+  </div>
+
+  <div id="cs-grid" class="row g-4"></div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let ALL = [];
+(async function () {
+  await SDG.initPage('case-studies');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> every case study is sample content created for this project and is not an official government report.</div>`;
+  const grid = document.getElementById('cs-grid');
+  grid.innerHTML = `<div class="col-12">${SDG.loading('Loading case studies…')}</div>`;
+
+  try {
+    const r = await SDG.api('/api/case-studies');
+    ALL = r.items;
+    const states = [...new Set(ALL.map(x => x.state))].sort();
+    const sectors = [...new Set(ALL.map(x => x.sector))].sort();
+    states.forEach(s => document.getElementById('cs-state').add(new Option(s, s)));
+    sectors.forEach(s => document.getElementById('cs-sector').add(new Option(s, s)));
+    render(ALL);
+  } catch (e) {
+    grid.innerHTML = `<div class="col-12">${SDG.empty('bi-exclamation-triangle', 'Could not load case studies', e.message)}</div>`;
+  }
+
+  ['cs-q', 'cs-state', 'cs-sector'].forEach(id =>
+    document.getElementById(id).addEventListener('input', filter));
+  document.getElementById('cs-state').addEventListener('change', filter);
+  document.getElementById('cs-sector').addEventListener('change', filter);
+})();
+
+function filter() {
+  const q = document.getElementById('cs-q').value.trim().toLowerCase();
+  const st = document.getElementById('cs-state').value;
+  const se = document.getElementById('cs-sector').value;
+  render(ALL.filter(c =>
+    (!q || c.title.toLowerCase().includes(q) || c.state.toLowerCase().includes(q) || String(c.sdg_goal).includes(q) || (c.overview || '').toLowerCase().includes(q)) &&
+    (!st || c.state === st) && (!se || c.sector === se)));
+}
+
+function render(list) {
+  document.getElementById('cs-count').textContent = list.length + ' case studies';
+  const grid = document.getElementById('cs-grid');
+  grid.innerHTML = list.length ? list.map(c => `
+    <div class="col-md-6 col-xl-4">
+      <div class="card-solution h-100">
+        <div class="card-thumb" style="height:160px">
+          ${c.image ? `<img src="${SDG.esc(c.image)}" onerror="this.style.display='none'">` : `<div style="font-size:46px;opacity:.5"><i class="bi bi-journal-text"></i></div>`}
+          ${SDG.sdgBadge(c.sdg_goal)}
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span><i class="bi bi-geo-alt-fill"></i>${SDG.esc(c.state)}</span>
+            <span><i class="bi bi-calendar3"></i>${SDG.esc(c.implementation_year)}</span>
+          </div>
+          <h3 class="card-title"><a href="/case-studies/${SDG.esc(c.slug)}">${SDG.esc(c.title)}</a></h3>
+          <div class="pill-row"><span class="tag tag-green">${SDG.esc(c.sector)}</span>
+            <span class="tag">${SDG.num(c.target_beneficiaries)} beneficiaries</span>
+            <span class="tag tag-amber">${SDG.inr(c.project_cost)}</span></div>
+          <p class="card-desc">${SDG.esc(c.overview)}</p>
+          <div class="card-foot">
+            <a class="btn btn-sm btn-blue" href="/case-studies/${SDG.esc(c.slug)}">Read case study</a>
+            <a class="btn btn-sm btn-ghost" href="/explore?id=${c.solution_id}">Solution record</a>
+          </div>
+        </div>
+      </div>
+    </div>`).join('')
+    : `<div class="col-12">${SDG.empty('bi-journal-text', 'No case studies match', 'Try a different keyword or clear the filters.')}</div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case Study | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head" id="cs-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / <a href="/case-studies">Case Studies</a> / <span id="crumb">…</span></div>
+    <h1 id="cs-title">Loading…</h1>
+    <p id="cs-sub"></p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+<div class="container pb-5" id="cs-body"></div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+const slug = decodeURIComponent(location.pathname.split('/').pop());
+const SECTIONS = [
+  ['1. Project overview', 'overview', 'bi-journal-text'],
+  ['2. Problem identification', 'problem', 'bi-exclamation-diamond'],
+  ['3. Objectives', 'objectives', 'bi-flag'],
+  ['4. Location and target population', 'location', 'bi-geo-alt'],
+  ['5. Implementation steps', 'steps', 'bi-list-ol'],
+  ['6. Resources required', 'resources', 'bi-boxes'],
+  ['7. Total implementation cost', 'cost', 'bi-cash-coin'],
+  ['8. Technologies used', 'tech', 'bi-cpu'],
+  ['9. Challenges faced', 'challenges', 'bi-cone-striped'],
+  ['10. Results and impact', 'impact', 'bi-graph-up-arrow'],
+  ['11. Lessons learned', 'lessons', 'bi-lightbulb'],
+  ['12. Recommendations for other states', 'recommendations', 'bi-signpost-split']
+];
+
+(async function () {
+  await SDG.initPage('case-studies');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> this case study is sample content created for this project, not an official government publication.</div>`;
+  const body = document.getElementById('cs-body');
+  body.innerHTML = SDG.loading('Loading case study…');
+
+  let c;
+  try { c = await SDG.api('/api/case-studies/' + encodeURIComponent(slug)); }
+  catch (e) {
+    document.getElementById('cs-title').textContent = 'Case study not found';
+    body.innerHTML = SDG.empty('bi-exclamation-triangle', e.message, 'It may have been unpublished.') +
+      `<div class="text-center mt-3"><a class="btn btn-blue" href="/case-studies">Back to case studies</a></div>`;
+    return;
+  }
+
+  const g = SDG.sdg(c.sdg_goal);
+  document.title = c.title + ' | SDG Knowledge Hub - India';
+  document.getElementById('crumb').textContent = c.title.slice(0, 40) + (c.title.length > 40 ? '…' : '');
+  document.getElementById('cs-title').textContent = c.title;
+  document.getElementById('cs-sub').innerHTML =
+    `<span class="sdg-chip" style="background:${g.color}">SDG ${g.id}</span>
+     &nbsp;${SDG.esc(c.state)} · ${SDG.esc(c.sector)} · ${SDG.esc(c.implementation_year)}`;
+
+  const toc = SECTIONS.map(([label], i) => `<a class="d-block py-1" href="#sec-${i}" style="font-size:13.6px">${SDG.esc(label)}</a>`).join('');
+
+  body.innerHTML = `
+  <div class="row g-4 mt-1">
+    <div class="col-lg-8">
+      ${c.image ? `<img src="${SDG.esc(c.image)}" class="w-100 rounded-xl mb-4" style="max-height:330px;object-fit:cover" onerror="this.remove()">` : ''}
+
+      <div class="panel panel-pad">
+        ${SECTIONS.map(([label, key, icon], i) => `
+          <section id="sec-${i}" class="${i ? 'pt-3 mt-3' : ''}" ${i ? 'style="border-top:1px dashed var(--line)"' : ''}>
+            <h5 class="mb-2"><i class="bi ${icon} me-2 text-success"></i>${SDG.esc(label)}</h5>
+            <p class="mb-0" style="white-space:pre-line;color:#33434f">${SDG.esc(c[key]) || '—'}</p>
+          </section>`).join('')}
+        <hr class="divider-dash">
+        <div class="demo-note mb-0">
+          <i class="bi bi-info-circle-fill me-1"></i><strong>Demonstration document.</strong>
+          Generated from sample records held in the SDG Knowledge Hub demo database. Figures are illustrative.
+        </div>
+      </div>
+
+      <div class="panel panel-pad mt-4">
+        <h5 class="mb-3"><i class="bi bi-chat-left-text me-1"></i> Discussion <span class="count-badge" id="c-count">${(c.comments || []).length}</span></h5>
+        <form id="comment-form" class="mb-3">
+          <div class="row g-2">
+            <div class="col-md-4"><input class="form-control" id="c-name" placeholder="Your name" ${SDG.user ? `value="${SDG.esc(SDG.user.name)}" readonly` : ''}></div>
+            <div class="col-md-8"><textarea class="form-control" id="c-body" rows="2" placeholder="Feedback, questions or replication ideas…"></textarea></div>
+          </div>
+          <div class="d-flex justify-content-between mt-2">
+            <small class="text-muted-2">Comments are publicly visible.</small>
+            <button class="btn btn-green btn-sm" type="submit">Post</button>
+          </div>
+          <div class="invalid-feedback" id="c-err" style="display:none"></div>
+        </form>
+        <div id="comment-list">
+          ${(c.comments || []).map(x => commentHtml(x)).join('') || SDG.empty('bi-chat', 'No comments yet')}
+        </div>
+      </div>
+
+      ${(c.related || []).length ? `
+      <div class="mt-4">
+        <h5 class="mb-3">Related case studies</h5>
+        <div class="row g-3">
+          ${c.related.map(r => `<div class="col-md-4"><a class="panel panel-pad d-block h-100 hover-lift" href="/case-studies/${SDG.esc(r.slug)}" style="color:inherit">
+            ${SDG.sdgBadge(r.sdg_goal)}<h6 class="mt-2 mb-1" style="font-size:14.5px">${SDG.esc(r.title)}</h6>
+            <small class="text-muted-2">${SDG.esc(r.state)}</small></a></div>`).join('')}
+        </div>
+      </div>` : ''}
+    </div>
+
+    <div class="col-lg-4">
+      <div class="sticky-side">
+        <div class="panel panel-pad">
+          <h6 class="text-uppercase" style="letter-spacing:.07em;color:var(--muted);font-size:12px">At a glance</h6>
+          <dl class="kv mt-2 mb-3">
+            <dt>State / District</dt><dd>${SDG.esc(c.state)}${c.district ? ' / ' + SDG.esc(c.district) : ''}</dd>
+            <dt>Department</dt><dd>${SDG.esc(c.department || '—')}</dd>
+            <dt>SDG goal</dt><dd>SDG ${g.id} — ${SDG.esc(g.name)}</dd>
+            <dt>Sector</dt><dd>${SDG.esc(c.sector)}</dd>
+            <dt>Duration</dt><dd>${SDG.esc(c.implementation_duration || '—')}</dd>
+            <dt>Beneficiaries</dt><dd>${SDG.num(c.target_beneficiaries)}</dd>
+            <dt>Total cost</dt><dd><strong>${SDG.inr(c.sol_cost || c.cost)}</strong></dd>
+          </dl>
+          <div class="d-grid gap-2">
+            <a class="btn btn-blue" href="/explore?id=${c.solution_id}"><i class="bi bi-box-arrow-up-right me-1"></i> Open solution record</a>
+            <a class="btn btn-outline-blue" href="/api/solutions/${c.solution_id}/pdf"><i class="bi bi-file-earmark-pdf me-1"></i> Download PDF report</a>
+            <button class="btn btn-green" onclick="SDG.compare.add({id:${c.solution_id},title:${JSON.stringify(c.title).replace(/"/g, '&quot;')}})">
+              <i class="bi bi-columns-gap me-1"></i> Add to comparison</button>
+            <button class="btn btn-ghost" id="share-btn"><i class="bi bi-share-fill me-1"></i> Share case study</button>
+          </div>
+        </div>
+
+        <div class="panel panel-pad mt-3">
+          <h6 class="text-uppercase" style="letter-spacing:.07em;color:var(--muted);font-size:12px">On this page</h6>
+          <div class="mt-2">${toc}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('share-btn').addEventListener('click', async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: c.title, url: location.href });
+      else { await navigator.clipboard.writeText(location.href); SDG.toast('Link copied to clipboard.'); }
+    } catch (e) { SDG.toast('Could not share', 'err'); }
+  });
+
+  document.getElementById('comment-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = document.getElementById('c-body').value.trim();
+    const err = document.getElementById('c-err');
+    if (body.length < 5) { err.textContent = 'Please write at least 5 characters.'; err.style.display = 'block'; return; }
+    err.style.display = 'none';
+    try {
+      const x = await SDG.api(`/api/solutions/${c.solution_id}/comments`, { method: 'POST', body: { body, name: document.getElementById('c-name').value } });
+      const list = document.getElementById('comment-list');
+      if (list.querySelector('.empty-state')) list.innerHTML = '';
+      list.insertAdjacentHTML('afterbegin', commentHtml(x));
+      document.getElementById('c-body').value = '';
+      document.getElementById('c-count').textContent = Number(document.getElementById('c-count').textContent) + 1;
+      SDG.toast('Comment posted.');
+    } catch (e2) { err.textContent = e2.message; err.style.display = 'block'; }
+  });
+})();
+
+function commentHtml(x) {
+  return `<div class="d-flex gap-3 mb-3 pb-3" style="border-bottom:1px solid var(--line)">
+    <span class="avatar">${SDG.esc((x.name || 'A')[0])}</span>
+    <div style="flex:1"><div class="d-flex justify-content-between">
+      <strong style="font-size:14px">${SDG.esc(x.name)}</strong><small class="text-muted-2">${SDG.date(x.created_at)}</small></div>
+      <p class="mb-0" style="font-size:14.2px">${SDG.esc(x.body)}</p></div></div>`;
+}
+</script>
+</body>
+</html>

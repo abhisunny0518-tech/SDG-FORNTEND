@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Dashboard</div>
+    <h1>Analytics Dashboard</h1>
+    <p>State-wise, SDG-wise and sector-wise distribution of solutions, beneficiary coverage and project cost analysis.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div class="row g-3 mb-4" id="kpi-row">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-green"><i class="bi bi-collection-fill"></i></div>
+      <div class="stat-value" id="k-sol">—</div><div class="stat-label">Published solutions</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-blue"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-value" id="k-ben">—</div><div class="stat-label">Total beneficiaries</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-amber"><i class="bi bi-cash-stack"></i></div>
+      <div class="stat-value" id="k-cost">—</div><div class="stat-label">Documented investment</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-rose"><i class="bi bi-map-fill"></i></div>
+      <div class="stat-value" id="k-states">—</div><div class="stat-label">States &amp; UTs covered</div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-xl-7">
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">State-wise distribution</h5>
+          <div class="pill-row">
+            <button class="chip-btn on" data-mode="count">Solutions</button>
+            <button class="chip-btn" data-mode="beneficiaries">Beneficiaries</button>
+            <button class="chip-btn" data-mode="cost">Project cost</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="ch-state" height="420"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="panel panel-pad">
+        <h5 class="mb-3">SDG-wise distribution</h5>
+        <div class="chart-box"><canvas id="ch-sdg" height="300"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="panel panel-pad">
+        <h5 class="mb-3">Sector-wise distribution</h5>
+        <div class="chart-box"><canvas id="ch-sector" height="320"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-7">
+      <div class="panel panel-pad">
+        <h5 class="mb-3">Solutions and beneficiaries by implementation year</h5>
+        <div class="chart-box"><canvas id="ch-year" height="300"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="panel panel-pad">
+        <h5 class="mb-3">Project cost analysis (budget bands)</h5>
+        <div class="chart-box"><canvas id="ch-cost" height="300"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-7">
+      <div class="panel panel-pad">
+        <h5 class="mb-3">Solution impact — top 10 by beneficiaries</h5>
+        <div class="chart-box"><canvas id="ch-impact" height="330"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Pipeline status</h5>
+          <a class="btn btn-sm btn-ghost" href="/admin">Moderation <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="chart-box"><canvas id="ch-status" height="220"></canvas></div>
+        <hr class="divider-dash">
+        <h6>Recent records</h6>
+        <div id="recent-list" style="max-height:260px;overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-pad mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <h5 class="mb-0">Full state ranking</h5>
+      <button class="btn btn-sm btn-outline-blue" id="dl-state"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Export state table (CSV)</button>
+    </div>
+    <div class="table-wrap">
+      <table class="table-sdg" id="state-table">
+        <thead><tr><th>#</th><th>State / UT</th><th>Solutions</th><th>Beneficiaries</th>
+          <th>Project cost</th><th>Coverage</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.color = '#5b6b7a';
+const GRID = '#eef3f7';
+let DASH = null, stateMode = 'count', stateChart = null;
+
+(async function () {
+  await SDG.initPage('dashboard');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> every figure below is computed from the sample records in the demo database.</div>`;
+
+  try {
+    DASH = await SDG.api('/api/dashboard');
+    renderAll();
+  } catch (e) {
+    document.getElementById('kpi-row').innerHTML =
+      `<div class="col-12">${SDG.empty('bi-exclamation-triangle', 'Dashboard unavailable', e.message)}</div>`;
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); stateMode = b.dataset.mode; drawState();
+  }));
+
+  document.getElementById('dl-state').addEventListener('click', () => {
+    const head = 'State/UT,Solutions,Beneficiaries,Project Cost (INR)\n';
+    const body = DASH.byState.map(r => `"${r.state}",${r.value},${r.beneficiaries},${Math.round(r.cost)}`).join('\n');
+    const blob = new Blob(['\uFEFF' + head + body], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'sdg-state-distribution.csv'; a.click();
+    SDG.toast('State table exported.');
+  });
+})();
+
+function renderAll() {
+  const t = DASH.totals;
+  document.getElementById('k-sol').textContent = SDG.num(t.solutions);
+  document.getElementById('k-ben').textContent = SDG.num(t.beneficiaries);
+  document.getElementById('k-cost').textContent = SDG.inr(t.cost);
+  document.getElementById('k-states').textContent = t.states + ' / 36';
+
+  drawState();
+
+  new Chart(document.getElementById('ch-sdg'), {
+    type: 'polarArea',
+    data: {
+      labels: DASH.bySdg.map(r => 'SDG ' + r.label),
+      datasets: [{ data: DASH.bySdg.map(r => r.value),
+        backgroundColor: DASH.bySdg.map(r => SDG.sdg(r.label).color + 'cc'), borderWidth: 1, borderColor: '#fff' }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: { r: { grid: { color: GRID }, ticks: { backdropColor: 'transparent' } } } }
+  });
+
+  new Chart(document.getElementById('ch-sector'), {
+    type: 'bar',
+    data: { labels: DASH.bySector.map(r => r.label),
+      datasets: [{ label: 'Solutions', data: DASH.bySector.map(r => r.value),
+        backgroundColor: '#1d6fb8', borderRadius: 6 }] },
+    options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: GRID }, ticks: { precision: 0 } }, y: { grid: { display: false } } } }
+  });
+
+  new Chart(document.getElementById('ch-year'), {
+    type: 'bar',
+    data: {
+      labels: DASH.byYear.map(r => r.label),
+      datasets: [
+        { type: 'bar', label: 'Solutions', data: DASH.byYear.map(r => r.value), backgroundColor: '#0f7b4f', borderRadius: 6, yAxisID: 'y' },
+        { type: 'line', label: 'Beneficiaries', data: DASH.byYear.map(r => r.beneficiaries),
+          borderColor: '#f0a202', backgroundColor: '#f0a202', tension: .35, yAxisID: 'y1' }
+      ]
+    },
+    options: { responsive: true, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { position: 'left', grid: { color: GRID }, title: { display: true, text: 'Solutions' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Beneficiaries' } }
+      } }
+  });
+
+  new Chart(document.getElementById('ch-cost'), {
+    type: 'doughnut',
+    data: { labels: DASH.costBands.map(r => r.label),
+      datasets: [{ data: DASH.costBands.map(r => r.value),
+        backgroundColor: ['#16a34a', '#1d6fb8', '#f0a202', '#d1495b'], borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  const top10 = [...DASH.recent].slice(0, 10);
+  SDG.api('/api/solutions?sort=beneficiaries&limit=10').then(r => {
+    const items = r.items;
+    new Chart(document.getElementById('ch-impact'), {
+      type: 'bar',
+      data: { labels: items.map(s => s.title.length > 30 ? s.title.slice(0, 30) + '…' : s.title),
+        datasets: [
+          { label: 'Beneficiaries', data: items.map(s => s.target_beneficiaries), backgroundColor: '#0f7b4f', borderRadius: 5 },
+          { label: 'Cost (₹)', data: items.map(s => s.project_cost), backgroundColor: '#1d6fb8', borderRadius: 5 }
+        ] },
+      options: { indexAxis: 'y', responsive: true, plugins: { legend: { position: 'bottom' } },
+        scales: { x: { type: 'logarithmic', grid: { color: GRID } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
+    });
+  }).catch(() => {});
+
+  new Chart(document.getElementById('ch-status'), {
+    type: 'doughnut',
+    data: { labels: DASH.statusCounts.map(r => r.label),
+      datasets: [{ data: DASH.statusCounts.map(r => r.value),
+        backgroundColor: ['#94a3b8', '#f0a202', '#1d6fb8', '#16a34a', '#d1495b'], borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  document.getElementById('recent-list').innerHTML = DASH.recent.map(s => `
+    <a class="d-flex justify-content-between align-items-center py-2" href="/explore?id=${s.id}"
+       style="border-bottom:1px solid var(--line);color:inherit;font-size:13.4px;text-decoration:none">
+      <span>${SDG.esc(s.title.slice(0, 42))}${s.title.length > 42 ? '…' : ''}</span>
+      <span class="tag ${s.status === 'published' ? 'tag-green' : s.status === 'pending' ? 'tag-amber' : 'tag-grey'}">${SDG.esc(s.status)}</span>
+    </a>`).join('');
+
+  // state ranking table
+  const maxV = Math.max(...DASH.byState.map(r => r.value), 1);
+  document.querySelector('#state-table tbody').innerHTML = DASH.byState.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><a href="/explore?state=${encodeURIComponent(r.state)}">${SDG.esc(r.state)}</a></td>
+      <td><strong>${r.value}</strong></td>
+      <td>${SDG.num(r.beneficiaries)}</td>
+      <td>${SDG.inr(r.cost)}</td>
+      <td style="min-width:140px"><div class="rank-bar"><span style="width:${Math.round(r.value / maxV * 100)}%"></span></div></td>
+    </tr>`).join('');
+}
+
+function drawState() {
+  const rows = DASH.byState.slice(0, 18);
+  const key = stateMode;
+  const label = key === 'count' ? 'Solutions' : key === 'beneficiaries' ? 'Beneficiaries' : 'Project cost (₹)';
+  if (stateChart) stateChart.destroy();
+  stateChart = new Chart(document.getElementById('ch-state'), {
+    type: 'bar',
+    data: { labels: rows.map(r => r.state),
+      datasets: [{ label, data: rows.map(r => r[key]),
+        backgroundColor: rows.map((_, i) => i % 2 ? '#1d6fb8' : '#0f7b4f'), borderRadius: 6 }] },
+    options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => key === 'cost' ? '₹' + SDG.num(c.raw) : label + ': ' + SDG.num(c.raw) } } },
+      scales: { x: { grid: { color: GRID } }, y: { grid: { display: false }, ticks: { font: { size: 11.5 } } } } }
+  });
+}
+</script>
+</body>
+</html>

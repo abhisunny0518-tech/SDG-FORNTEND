@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Solution | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Add Solution</div>
+    <h1>Submit a Solution</h1>
+    <p>Document a successful SDG initiative from your state so other governments, researchers and NGOs can learn from it and replicate it.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div id="gate" class="panel panel-pad text-center py-5">
+    <i class="bi bi-lock" style="font-size:44px;color:#c9d7e3"></i>
+    <h4 class="mt-2">Log in to submit a solution</h4>
+    <p class="text-muted-2">Contributors and administrators can add records to the knowledge library.</p>
+    <div class="d-flex gap-2 justify-content-center">
+      <a class="btn btn-blue" href="/login?next=/add-solution">Log in</a>
+      <a class="btn btn-outline-green" href="/register">Create an account</a>
+    </div>
+    <p class="text-muted-2 mt-3 mb-0" style="font-size:13px">Use your contributor account to submit records.
+      <a href="/forgot-password">Forgot your password?</a></p>
+  </div>
+
+  <form id="sol-form" style="display:none" novalidate>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="panel panel-pad">
+          <h5 class="mb-3"><i class="bi bi-pencil-square me-1"></i> 1. Solution details</h5>
+
+          <div class="mb-3">
+            <label class="form-label" for="f-title">Solution title *</label>
+            <input class="form-control" id="f-title" placeholder="e.g. Solar micro-grids for remote mountain villages" maxlength="160">
+            <div class="invalid-feedback" data-for="title"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="f-description">Description *</label>
+            <textarea class="form-control" id="f-description" rows="4" maxlength="3000"
+              placeholder="What does the solution do, who does it serve and why does it matter?"></textarea>
+            <div class="invalid-feedback" data-for="description"></div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="f-state">State / Union territory *</label>
+              <select class="form-select" id="f-state"><option value="">Select a state</option></select>
+              <div class="invalid-feedback" data-for="state"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-district">District</label>
+              <input class="form-control" id="f-district" placeholder="e.g. Shimla">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-department">Department / Organisation</label>
+              <input class="form-control" id="f-department" placeholder="e.g. Department of Rural Development">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="f-sdg">SDG goal *</label>
+              <select class="form-select" id="f-sdg"><option value="">Select SDG</option></select>
+              <div class="invalid-feedback" data-for="sdg_goal"></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="f-sector">Sector *</label>
+              <select class="form-select" id="f-sector"><option value="">Select sector</option></select>
+              <div class="invalid-feedback" data-for="sector"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="f-year">Implementation year *</label>
+              <input class="form-control" id="f-year" type="number" min="1950" max="2030" placeholder="2022">
+              <div class="invalid-feedback" data-for="implementation_year"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="f-duration">Implementation duration</label>
+              <input class="form-control" id="f-duration" placeholder="2022 - 2025">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="f-benef">Target beneficiaries</label>
+              <input class="form-control" id="f-benef" type="number" min="0" placeholder="250000">
+              <div class="invalid-feedback" data-for="target_beneficiaries"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-cost">Project cost (₹)</label>
+              <input class="form-control" id="f-cost" type="number" min="0" placeholder="150000000">
+              <div class="invalid-feedback" data-for="project_cost"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-tags">Tags &amp; keywords</label>
+              <input class="form-control" id="f-tags" placeholder="solar, irrigation, farmer income">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-pad mt-4">
+          <h5 class="mb-3"><i class="bi bi-clipboard-data me-1"></i> 2. Documentation</h5>
+          <div class="mb-3">
+            <label class="form-label" for="f-challenges">Challenges addressed</label>
+            <textarea class="form-control" id="f-challenges" rows="3" placeholder="What problem or gap did the initiative tackle?"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-methodology">Solution methodology *</label>
+            <textarea class="form-control" id="f-methodology" rows="4"
+              placeholder="Describe the approach, phases, institutions involved and community participation."></textarea>
+            <div class="invalid-feedback" data-for="methodology"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-tech">Technologies used</label>
+            <textarea class="form-control" id="f-tech" rows="2" placeholder="IoT sensors, solar pumps, mobile MIS…"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-outcomes">Outcomes and measurable results *</label>
+            <textarea class="form-control" id="f-outcomes" rows="3" placeholder="Numbers, percentages and indicators that show what changed."></textarea>
+            <div class="invalid-feedback" data-for="outcomes"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-results">Additional results</label>
+            <textarea class="form-control" id="f-results" rows="2"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-lessons">Lessons learned</label>
+            <textarea class="form-control" id="f-lessons" rows="2"></textarea>
+          </div>
+          <div class="mb-0">
+            <label class="form-label" for="f-recos">Recommendations for other states</label>
+            <textarea class="form-control" id="f-recos" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- side -->
+      <div class="col-lg-4">
+        <div class="panel panel-pad sticky-side">
+          <h5 class="mb-3"><i class="bi bi-cloud-arrow-up me-1"></i> 3. Media &amp; documents</h5>
+          <div class="mb-3">
+            <label class="form-label">Cover image (max 5 MB)</label>
+            <input class="form-control" type="file" id="f-image" accept="image/*">
+            <small class="text-muted-2">PNG / JPG / WEBP. Added after the record is created.</small>
+            <img id="img-preview" class="w-100 rounded-xl mt-2" style="display:none;max-height:170px;object-fit:cover">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Supporting documents (max 10 MB each)</label>
+            <input class="form-control" type="file" id="f-docs" multiple>
+            <div id="doc-list" class="mt-2"></div>
+          </div>
+
+          <hr class="divider-dash">
+          <div class="demo-note mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Submissions are reviewed by an administrator before publication. Use realistic but clearly non-classified information.
+          </div>
+
+          <div id="form-errors" class="alert alert-danger" style="display:none;font-size:13.5px"></div>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-green btn-lg" type="submit" id="btn-submit">
+              <i class="bi bi-send me-1"></i> Submit solution for review</button>
+            <a class="btn btn-ghost" href="/explore">Cancel</a>
+          </div>
+          <p class="text-muted-2 mt-2 mb-0" style="font-size:12.6px">* Required fields</p>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let createdId = null;
+(async function () {
+  await SDG.initPage('add-solution');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration portal:</strong> submissions are stored locally in the demo SQLite database and never leave your machine.</div>`;
+
+  if (!SDG.user) return; // gate stays visible
+
+  document.getElementById('gate').style.display = 'none';
+  const form = document.getElementById('sol-form');
+  form.style.display = 'block';
+
+  SDG.states.forEach(s => document.getElementById('f-state').add(new Option(s, s)));
+  SDG.sdgs.forEach(g => document.getElementById('f-sdg').add(new Option(`SDG ${g.id}: ${g.name}`, g.id)));
+  SDG.sectors.forEach(s => document.getElementById('f-sector').add(new Option(s, s)));
+  document.getElementById('f-year').max = new Date().getFullYear();
+
+  document.getElementById('f-image').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { SDG.toast('Image must be under 5 MB', 'err'); e.target.value = ''; return; }
+    const img = document.getElementById('img-preview');
+    img.src = URL.createObjectURL(f); img.style.display = 'block';
+  });
+
+  form.addEventListener('submit', submitForm);
+})();
+
+function field(id) { return document.getElementById(id).value.trim(); }
+function showErrors(errors) {
+  document.querySelectorAll('.invalid-feedback').forEach(e => { e.textContent = ''; e.style.display = 'none'; });
+  document.querySelectorAll('.is-invalid').forEach(e => e.classList.remove('is-invalid'));
+  const box = document.getElementById('form-errors');
+  const keys = Object.keys(errors || {});
+  if (!keys.length) { box.style.display = 'none'; return false; }
+  box.style.display = 'block';
+  box.innerHTML = `<strong>Please fix ${keys.length} issue${keys.length > 1 ? 's' : ''}:</strong><ul class="mb-0 mt-1">` +
+    keys.map(k => `<li>${SDG.esc(errors[k])}</li>`).join('') + '</ul>';
+  keys.forEach(k => {
+    const fb = document.querySelector(`.invalid-feedback[data-for="${k}"]`);
+    if (fb) { fb.textContent = errors[k]; fb.style.display = 'block'; }
+    const map = { title:'f-title', description:'f-description', state:'f-state', sdg_goal:'f-sdg', sector:'f-sector',
+      implementation_year:'f-year', target_beneficiaries:'f-benef', project_cost:'f-cost',
+      methodology:'f-methodology', outcomes:'f-outcomes' };
+    if (map[k]) document.getElementById(map[k]).classList.add('is-invalid');
+  });
+  document.querySelector('.is-invalid, .alert-danger')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return true;
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting…';
+
+  const payload = {
+    title: field('f-title'), description: field('f-description'), state: field('f-state'),
+    district: field('f-district'), department: field('f-department'),
+    sdg_goal: field('f-sdg'), sector: field('f-sector'), implementation_year: field('f-year'),
+    implementation_duration: field('f-duration'), target_beneficiaries: field('f-benef') || 0,
+    project_cost: field('f-cost') || 0, tags: field('f-tags'), challenges: field('f-challenges'),
+    methodology: field('f-methodology'), technologies: field('f-tech'),
+    outcomes: field('f-outcomes'), results: field('f-results'),
+    lessons: field('f-lessons'), recommendations: field('f-recos')
+  };
+
+  try {
+    const res = await SDG.api('/api/solutions', { method: 'POST', body: payload });
+    createdId = res.id;
+    await uploadFiles(res.id);
+    SDG.toast(res.message);
+    document.getElementById('sol-form').reset();
+    document.getElementById('img-preview').style.display = 'none';
+    document.getElementById('doc-list').innerHTML = '';
+    showErrors({});
+    setTimeout(() => location.href = '/explore?id=' + res.id, 1200);
+  } catch (err) {
+    if (err.data && err.data.errors) showErrors(err.data.errors);
+    else { showErrors({}); const box = document.getElementById('form-errors'); box.style.display = 'block'; box.textContent = err.message; }
+    SDG.toast(err.message, 'err');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-send me-1"></i> Submit solution for review';
+  }
+}
+
+async function uploadFiles(id) {
+  const img = document.getElementById('f-image').files[0];
+  const docs = Array.from(document.getElementById('f-docs').files);
+  const upload = async (files) => {
+    if (!files.length) return;
+    const fd = new FormData();
+    files.forEach(f => fd.append('file', f));
+    const r = await fetch(`/api/solutions/${id}/upload`, { method: 'POST', body: fd });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); SDG.toast(e.error || 'Upload failed', 'err'); }
+  };
+  if (img) await upload([img]);
+  if (docs.length) await upload(docs);
+}
+</script>
+</body>
+</html>

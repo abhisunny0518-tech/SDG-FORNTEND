@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore Solutions | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<!-- listing view -->
+<div id="view-list">
+  <header class="page-head">
+    <div class="container">
+      <div class="breadcrumb-soft"><a href="/">Home</a> / Explore Solutions</div>
+      <h1>Explore SDG Solutions</h1>
+      <p>Search and filter solution records from every Indian state and union territory by goal, sector, year and budget.</p>
+    </div>
+  </header>
+
+  <div class="container mt-4" id="demo-note"></div>
+
+  <div class="container mt-3 pb-5">
+    <div class="row g-4">
+      <!-- ===================== FILTERS ===================== -->
+      <div class="col-lg-3">
+        <div class="panel panel-pad sticky-side">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0"><i class="bi bi-funnel-fill me-1 text-primary"></i> Filters</h5>
+            <button class="btn btn-sm btn-ghost" id="clear-filters">Reset</button>
+          </div>
+
+          <label class="filter-label">Keyword</label>
+          <input class="form-control mb-3" id="f-q" type="search" placeholder="Title, state, tags…">
+
+          <label class="filter-label">State / Union Territory</label>
+          <select class="form-select mb-3" id="f-state"><option value="">All states &amp; UTs</option></select>
+
+          <label class="filter-label">District</label>
+          <input class="form-control mb-3" id="f-district" placeholder="e.g. Shimla">
+
+          <label class="filter-label">SDG goal</label>
+          <select class="form-select mb-3" id="f-sdg"><option value="">All 17 goals</option></select>
+
+          <label class="filter-label">Sector</label>
+          <select class="form-select mb-3" id="f-sector"><option value="">All sectors</option></select>
+
+          <label class="filter-label">Implementation year</label>
+          <div class="d-flex gap-2 mb-3">
+            <input class="form-control" id="f-year-from" type="number" placeholder="From" min="1950" max="2030">
+            <input class="form-control" id="f-year-to" type="number" placeholder="To" min="1950" max="2030">
+          </div>
+
+          <label class="filter-label">Project cost (₹)</label>
+          <div class="d-flex gap-2 mb-3">
+            <input class="form-control" id="f-cost-min" type="number" placeholder="Min" min="0">
+            <input class="form-control" id="f-cost-max" type="number" placeholder="Max" min="0">
+          </div>
+
+          <label class="filter-label">Minimum beneficiaries</label>
+          <input class="form-control mb-3" id="f-benef" type="number" placeholder="e.g. 100000" min="0">
+
+          <label class="filter-label">Project status</label>
+          <select class="form-select mb-3" id="f-status">
+            <option value="">Published only</option>
+            <option value="pending">Pending review</option>
+            <option value="approved">Approved</option>
+            <option value="published">Published</option>
+            <option value="rejected">Rejected</option>
+          </select>
+
+          <button class="btn btn-green w-100" id="apply-filters"><i class="bi bi-search me-1"></i> Apply filters</button>
+          <hr class="divider-dash">
+          <label class="filter-label">Sort by</label>
+          <select class="form-select mb-3" id="f-sort">
+            <option value="newest">Newest first</option>
+            <option value="popular">Most viewed</option>
+            <option value="beneficiaries">Most beneficiaries</option>
+            <option value="costHigh">Highest cost</option>
+            <option value="costLow">Lowest cost</option>
+            <option value="year">Recent year</option>
+            <option value="title">Title A-Z</option>
+          </select>
+          <button class="btn btn-outline-blue w-100 btn-sm" id="export-csv"><i class="bi bi-file-earmark-excel me-1"></i> Export results to Excel</button>
+        </div>
+      </div>
+
+      <!-- ===================== RESULTS ===================== -->
+      <div class="col-lg-9">
+        <div class="panel panel-pad mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <h5 class="mb-0" id="result-count">Loading…</h5>
+            <small class="text-muted-2" id="result-sub"></small>
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <label class="text-muted-2" style="font-size:13px">Per page</label>
+            <select class="form-select form-select-sm" id="f-limit" style="width:auto">
+              <option>9</option><option>12</option><option>24</option><option>48</option>
+            </select>
+            <button class="btn btn-sm btn-ghost" id="toggle-map"><i class="bi bi-map me-1"></i> Map view</button>
+          </div>
+        </div>
+
+        <div id="active-chips" class="pill-row mb-3"></div>
+
+        <div id="results" class="row g-4"></div>
+        <div id="pager" class="mt-4"></div>
+
+        <!-- map view -->
+        <div id="view-map" class="panel panel-pad" style="display:none">
+          <h5>Solutions by state</h5>
+          <p class="text-muted-2" style="font-size:14px">Click a state to filter results to that state.</p>
+          <div id="explore-map" class="map-shell"></div>
+          <div class="map-legend mt-3" id="explore-legend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DETAIL VIEW ===================== -->
+<div id="view-detail" style="display:none">
+  <header class="page-head">
+    <div class="container">
+      <div class="breadcrumb-soft"><a href="/">Home</a> / <a href="/explore">Explore Solutions</a> / Solution</div>
+      <div id="detail-head"></div>
+    </div>
+  </header>
+  <div class="container mt-4 pb-5" id="demo-note-2"></div>
+  <div class="container" id="detail-body"></div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+const detailId = SDG.qs('id');
+const state = {
+  q: SDG.qs('q'), district: SDG.qs('district'), state: SDG.qs('state'), sdg: SDG.qs('sdg'),
+  sector: SDG.qs('sector'), yearFrom: SDG.qs('yearFrom'), yearTo: SDG.qs('yearTo'),
+  costMin: SDG.qs('costMin'), costMax: SDG.qs('costMax'), benefMin: SDG.qs('benefMin'),
+  status: SDG.qs('status'), sort: SDG.qs('sort', 'newest'), page: Number(SDG.qs('page', 1)),
+  limit: Number(SDG.qs('limit', 9))
+};
+
+(async function () {
+  await SDG.initPage('explore');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> all records are sample content created for this project and are not official statistics.</div>`;
+  document.getElementById('demo-note-2').innerHTML = document.getElementById('demo-note').innerHTML;
+
+  if (detailId) return loadDetail(Number(detailId));
+  initFilters();
+  loadResults();
+})();
+
+/* ------------------------------------------------------- filters */
+function initFilters() {
+  const sSel = document.getElementById('f-state');
+  SDG.states.forEach(s => sSel.add(new Option(s, s)));
+  const gSel = document.getElementById('f-sdg');
+  SDG.sdgs.forEach(g => gSel.add(new Option(`SDG ${g.id}: ${g.name}`, g.id)));
+  const sec = document.getElementById('f-sector');
+  SDG.sectors.forEach(s => sec.add(new Option(s, s)));
+
+  document.getElementById('f-q').value = state.q;
+  sSel.value = state.state || '';
+  document.getElementById('f-district').value = state.district;
+  gSel.value = state.sdg || '';
+  sec.value = state.sector || '';
+  document.getElementById('f-year-from').value = state.yearFrom;
+  document.getElementById('f-year-to').value = state.yearTo;
+  document.getElementById('f-cost-min').value = state.costMin;
+  document.getElementById('f-cost-max').value = state.costMax;
+  document.getElementById('f-benef').value = state.benefMin;
+  document.getElementById('f-status').value = state.status;
+  document.getElementById('f-sort').value = state.sort;
+  document.getElementById('f-limit').value = String(state.limit);
+
+  document.getElementById('apply-filters').addEventListener('click', () => { collect(); state.page = 1; syncUrl(); loadResults(); });
+  document.getElementById('f-sort').addEventListener('change', () => { collect(); state.page = 1; syncUrl(); loadResults(); });
+  document.getElementById('f-limit').addEventListener('change', () => { collect(); state.page = 1; syncUrl(); loadResults(); });
+  document.getElementById('f-q').addEventListener('keydown', e => { if (e.key === 'Enter') { collect(); state.page = 1; syncUrl(); loadResults(); } });
+  document.getElementById('clear-filters').addEventListener('click', () => {
+    ['f-q','f-district','f-year-from','f-year-to','f-cost-min','f-cost-max','f-benef'].forEach(id => document.getElementById(id).value = '');
+    ['f-state','f-sdg','f-sector','f-status'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-sort').value = 'newest';
+    Object.assign(state, { q:'',district:'',state:'',sdg:'',sector:'',yearFrom:'',yearTo:'',costMin:'',costMax:'',benefMin:'',status:'',sort:'newest',page:1 });
+    syncUrl(); loadResults();
+  });
+  document.getElementById('export-csv').addEventListener('click', () => {
+    const params = SDG.params({ q: state.q, state: state.state, sdg: state.sdg, sector: state.sector,
+      yearFrom: state.yearFrom, yearTo: state.yearTo, costMin: state.costMin, costMax: state.costMax });
+    location.href = '/api/export/csv?' + params;
+  });
+  document.getElementById('toggle-map').addEventListener('click', async () => {
+    const mv = document.getElementById('view-map'), rv = document.getElementById('results');
+    const showing = mv.style.display !== 'none';
+    mv.style.display = showing ? 'none' : 'block';
+    rv.style.display = showing ? '' : 'none';
+    document.getElementById('pager').style.display = showing ? '' : 'none';
+    if (!showing && !mv.dataset.loaded) { mv.dataset.loaded = '1'; loadMap(); }
+  });
+}
+function collect() {
+  const g = id => document.getElementById(id).value.trim();
+  state.q = g('f-q'); state.state = g('f-state'); state.district = g('f-district');
+  state.sdg = g('f-sdg'); state.sector = g('f-sector');
+  state.yearFrom = g('f-year-from'); state.yearTo = g('f-year-to');
+  state.costMin = g('f-cost-min'); state.costMax = g('f-cost-max');
+  state.benefMin = g('f-benef'); state.status = g('f-status');
+}
+function syncUrl() {
+  const p = SDG.params({ q: state.q, state: state.state, district: state.district, sdg: state.sdg,
+    sector: state.sector, yearFrom: state.yearFrom, yearTo: state.yearTo, costMin: state.costMin,
+    costMax: state.costMax, benefMin: state.benefMin, status: state.status, sort: state.sort,
+    page: state.page > 1 ? state.page : '', limit: state.limit });
+  history.replaceState(null, '', '/explore' + (p ? '?' + p : ''));
+}
+
+/* ------------------------------------------------------- results */
+async function loadResults() {
+  const box = document.getElementById('results');
+  box.innerHTML = `<div class="col-12">${SDG.loading('Searching solutions…')}</div>`;
+  try {
+    const data = await SDG.api('/api/solutions?' + SDG.params({ ...state, page: state.page }));
+    document.getElementById('result-count').textContent = `${SDG.num(data.total)} solution${data.total === 1 ? '' : 's'} found`;
+    const bits = [];
+    if (state.q) bits.push(`“${state.q}”`); if (state.state) bits.push(state.state);
+    if (state.sdg) bits.push(SDG.sdg(state.sdg).name); if (state.sector) bits.push(state.sector);
+    document.getElementById('result-sub').textContent = bits.length ? 'Filtered by ' + bits.join(' · ') : 'Showing everything in the library';
+
+    renderChips();
+    box.innerHTML = data.items.length
+      ? data.items.map(s => `<div class="col-md-6 col-xl-4">${SDG.solutionCard(s)}</div>`).join('')
+      : `<div class="col-12">${SDG.empty('bi-search', 'No solutions match your filters', 'Try removing a filter or searching a different keyword.')}</div>`;
+
+    const pager = document.getElementById('pager');
+    pager.innerHTML = SDG.pager(data.page, data.pages);
+    pager.querySelectorAll('a[data-p]').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault(); state.page = Number(a.dataset.p); syncUrl(); loadResults();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+  } catch (e) {
+    box.innerHTML = `<div class="col-12">${SDG.empty('bi-exclamation-triangle', 'Search failed', e.message)}</div>`;
+  }
+}
+function renderChips() {
+  const chips = [];
+  const add = (label, key) => chips.push(`<span class="tag tag-green">${SDG.esc(label)}
+    <a href="#" data-k="${key}" style="color:inherit;margin-left:5px" onclick="return false">×</a></span>`);
+  if (state.q) add(`Keyword: ${state.q}`, 'q');
+  if (state.state) add(state.state, 'state');
+  if (state.district) add(`District: ${state.district}`, 'district');
+  if (state.sdg) add(SDG.sdg(state.sdg).name, 'sdg');
+  if (state.sector) add(state.sector, 'sector');
+  if (state.yearFrom || state.yearTo) add(`Year ${state.yearFrom || '…'} - ${state.yearTo || '…'}`, 'year');
+  if (state.costMin || state.costMax) add(`Cost ${state.costMin || '0'} - ${state.costMax || '∞'}`, 'cost');
+  const box = document.getElementById('active-chips');
+  box.innerHTML = chips.length ? chips.join('') + ` <button class="chip-btn" id="chip-clear">Clear all</button>` : '';
+  box.querySelectorAll('a[data-k]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const k = a.dataset.k;
+    if (k === 'year') { state.yearFrom = state.yearTo = ''; document.getElementById('f-year-from').value = ''; document.getElementById('f-year-to').value = ''; }
+    else if (k === 'cost') { state.costMin = state.costMax = ''; document.getElementById('f-cost-min').value = ''; document.getElementById('f-cost-max').value = ''; }
+    else { state[k] = ''; const map = { q:'f-q', state:'f-state', district:'f-district', sdg:'f-sdg', sector:'f-sector' }; if (map[k]) document.getElementById(map[k]).value = ''; }
+    state.page = 1; syncUrl(); loadResults();
+  }));
+  const clear = document.getElementById('chip-clear');
+  if (clear) clear.addEventListener('click', () => document.getElementById('clear-filters').click());
+}
+
+/* ------------------------------------------------------- map view */
+async function loadMap() {
+  try {
+    const [svgText, dash] = await Promise.all([ (await fetch('/vendor/india-states.svg')).text(), SDG.api('/api/dashboard') ]);
+    const shell = document.getElementById('explore-map');
+    shell.innerHTML = svgText;
+    const svg = shell.querySelector('svg'); svg.classList.add('india-map');
+    const counts = {}; dash.byState.forEach(r => counts[r.state] = r.value);
+    const maxC = Math.max(...Object.values(counts), 1);
+    const colorFor = c => !c ? '#dbe4ea' : c / maxC > .75 ? '#06513a' : c / maxC > .5 ? '#0f7b4f' : c / maxC > .25 ? '#16a34a' : '#7ed3a3';
+    const tip = document.createElement('div'); tip.className = 'map-tip'; document.body.appendChild(tip);
+    svg.querySelectorAll('path').forEach(p => {
+      const name = p.getAttribute('aria-label') || '';
+      const c = counts[name] || 0;
+      p.setAttribute('fill', colorFor(c));
+      p.addEventListener('mousemove', e => { tip.style.opacity = 1; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY - 10 + 'px';
+        tip.innerHTML = `<strong>${SDG.esc(name)}</strong><br>${c} solution${c === 1 ? '' : 's'}`; });
+      p.addEventListener('mouseleave', () => tip.style.opacity = 0);
+      p.addEventListener('click', () => { state.state = name; document.getElementById('f-state').value = name; state.page = 1;
+        syncUrl(); loadResults(); document.getElementById('toggle-map').click(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    });
+    document.getElementById('explore-legend').innerHTML = `
+      <span><span class="legend-box" style="background:#dbe4ea"></span>No data</span>
+      <span><span class="legend-box" style="background:#7ed3a3"></span>1-2</span>
+      <span><span class="legend-box" style="background:#16a34a"></span>3-4</span>
+      <span><span class="legend-box" style="background:#0f7b4f"></span>5-6</span>
+      <span><span class="legend-box" style="background:#06513a"></span>7+</span>`;
+  } catch (e) { SDG.toast('Map could not be loaded', 'err'); }
+}
+
+/* ======================================================= DETAIL */
+async function loadDetail(id) {
+  document.getElementById('view-list').style.display = 'none';
+  document.getElementById('view-detail').style.display = 'block';
+  const head = document.getElementById('detail-head');
+  const body = document.getElementById('detail-body');
+  head.innerHTML = `<h1>Loading…</h1>`;
+  body.innerHTML = SDG.loading('Loading solution record…');
+
+  let s;
+  try { s = await SDG.api('/api/solutions/' + id); }
+  catch (e) {
+    head.innerHTML = `<h1>Solution not found</h1>`;
+    body.innerHTML = SDG.empty('bi-exclamation-triangle', e.message, 'It may have been removed or is awaiting approval.') +
+      `<div class="text-center"><a class="btn btn-blue" href="/explore">Back to solutions</a></div>`;
+    return;
+  }
+
+  const g = SDG.sdg(s.sdg_goal);
+  head.innerHTML = `
+    <div class="d-flex gap-3 align-items-start flex-wrap">
+      <div style="flex:1;min-width:260px">
+        <div class="pill-row mb-2">
+          <span class="sdg-chip" style="background:${g.color}"><i class="bi bi-bullseye"></i> SDG ${g.id}: ${SDG.esc(g.name)}</span>
+          <span class="tag tag-green">${SDG.esc(s.sector)}</span>
+          ${s.status && !['published','approved'].includes(s.status) ? `<span class="tag tag-amber">${SDG.esc(s.status)}</span>` : ''}
+          ${s.is_featured ? `<span class="tag" style="background:#f0a202;color:#fff"><i class="bi bi-star-fill"></i> Featured</span>` : ''}
+        </div>
+        <h1 style="font-size:clamp(1.4rem,2.6vw,2.1rem)">${SDG.esc(s.title)}</h1>
+        <p class="mb-1" style="color:#cfe2f4"><i class="bi bi-geo-alt-fill me-1"></i>${SDG.esc([s.district, s.state].filter(Boolean).join(', '))}
+          &nbsp;·&nbsp; <i class="bi bi-building me-1"></i>${SDG.esc(s.department || '—')}</p>
+        <p class="mb-0" style="color:#a9c9e6;font-size:13.5px">Added ${SDG.date(s.created_at)} · ${SDG.num(s.views)} views</p>
+      </div>
+    </div>`;
+
+  const docs = (s.documents || []).map(d => `
+    <a class="btn btn-sm btn-ghost" href="${SDG.esc(d.path)}" target="_blank" download>
+      <i class="bi bi-paperclip me-1"></i>${SDG.esc(d.filename)}</a>`).join(' ');
+
+  body.innerHTML = `
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel panel-pad content-block">
+        ${s.image ? `<img src="${SDG.esc(s.image)}" class="w-100 rounded-xl mb-3" style="max-height:340px;object-fit:cover"
+             alt="" onerror="this.remove()">` : ''}
+        <h5 class="mb-2">Overview</h5>
+        <p>${SDG.esc(s.description)}</p>
+
+        <h3>Challenges addressed</h3>
+        <p>${SDG.esc(s.challenges) || '—'}</p>
+
+        <h3>Solution methodology</h3>
+        <p>${SDG.esc(s.methodology) || '—'}</p>
+
+        <h3>Technologies used</h3>
+        <p>${SDG.esc(s.technologies) || '—'}</p>
+
+        <h3>Outcomes and measurable results</h3>
+        <p>${SDG.esc(s.outcomes) || '—'}</p>
+        ${s.results ? `<p class="mb-0">${SDG.esc(s.results)}</p>` : ''}
+
+        ${s.lessons ? `<h3>Lessons learned</h3><p>${SDG.esc(s.lessons)}</p>` : ''}
+        ${s.recommendations ? `<h3>Recommendations for other states</h3><p class="mb-0">${SDG.esc(s.recommendations)}</p>` : ''}
+
+        <hr class="divider-dash">
+        <div class="d-flex gap-2 flex-wrap">
+          ${(s.tags || '').split(',').filter(Boolean).map(t => `<a class="tag" href="/explore?q=${encodeURIComponent(t.trim())}">#${SDG.esc(t.trim())}</a>`).join('')}
+        </div>
+
+        ${docs ? `<h3>Supporting documents</h3><div class="d-flex gap-2 flex-wrap">${docs}</div>` : ''}
+      </div>
+
+      <!-- impact chart -->
+      <div class="panel panel-pad mt-4">
+        <h5 class="mb-3">Impact snapshot</h5>
+        <div class="row g-3 text-center">
+          <div class="col-4"><div class="stat-value" style="font-size:1.35rem">${SDG.num(s.target_beneficiaries)}</div>
+            <div class="stat-label" style="font-size:11.5px">Beneficiaries</div></div>
+          <div class="col-4"><div class="stat-value" style="font-size:1.35rem">${SDG.inr(s.project_cost)}</div>
+            <div class="stat-label" style="font-size:11.5px">Project cost</div></div>
+          <div class="col-4"><div class="stat-value" style="font-size:1.35rem">${SDG.esc(s.implementation_year || '—')}</div>
+            <div class="stat-label" style="font-size:11.5px">Start year</div></div>
+        </div>
+        <div class="chart-box mt-3"><canvas id="impact-chart" height="200"></canvas></div>
+      </div>
+
+      <!-- comments -->
+      <div class="panel panel-pad mt-4">
+        <h5 class="mb-3"><i class="bi bi-chat-left-text me-1"></i> Comments &amp; feedback
+          <span class="count-badge" id="c-count">${(s.comments || []).length}</span></h5>
+        <form id="comment-form" class="mb-3">
+          <div class="row g-2">
+            <div class="col-md-4"><input class="form-control" id="c-name" placeholder="Your name" ${SDG.user ? `value="${SDG.esc(SDG.user.name)}" readonly` : ''}></div>
+            <div class="col-md-8"><textarea class="form-control" id="c-body" rows="2" placeholder="Share feedback, ask a question or suggest an adaptation…"></textarea></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <small class="text-muted-2">Comments are publicly visible. Please keep it constructive.</small>
+            <button class="btn btn-green btn-sm" type="submit">Post comment</button>
+          </div>
+          <div class="invalid-feedback" id="c-err" style="display:none"></div>
+        </form>
+        <div id="comment-list">
+          ${(s.comments || []).map(c => commentHtml(c)).join('') || SDG.empty('bi-chat', 'No comments yet', 'Be the first to share feedback on this solution.')}
+        </div>
+      </div>
+
+      <!-- related -->
+      ${(s.related || []).length ? `
+      <div class="mt-4">
+        <h5 class="mb-3">Related solutions you may also want to reuse</h5>
+        <div class="row g-4">${s.related.map(r => `<div class="col-md-6">${SDG.solutionCard(r)}</div>`).join('')}</div>
+      </div>` : ''}
+    </div>
+
+    <!-- ================= side rail ================= -->
+    <div class="col-lg-4">
+      <div class="action-rail">
+        <div class="panel panel-pad">
+          <h6 class="text-uppercase" style="letter-spacing:.07em;color:var(--muted);font-size:12px">Record details</h6>
+          <dl class="kv mt-2 mb-3">
+            <dt>State</dt><dd><a href="/explore?state=${encodeURIComponent(s.state)}">${SDG.esc(s.state)}</a></dd>
+            <dt>District</dt><dd>${SDG.esc(s.district || '—')}</dd>
+            <dt>Department</dt><dd>${SDG.esc(s.department || '—')}</dd>
+            <dt>SDG goal</dt><dd>SDG ${g.id} — ${SDG.esc(g.name)}</dd>
+            <dt>Sector</dt><dd>${SDG.esc(s.sector)}</dd>
+            <dt>Implementation</dt><dd>${SDG.esc(s.implementation_year || '—')} <small>(${SDG.esc(s.implementation_duration || '—')})</small></dd>
+            <dt>Beneficiaries</dt><dd>${SDG.num(s.target_beneficiaries)}</dd>
+            <dt>Project cost</dt><dd>${SDG.inr(s.project_cost)}</dd>
+            <dt>Status</dt><dd><span class="tag ${s.status === 'published' ? 'tag-green' : 'tag-amber'}">${SDG.esc(s.status)}</span></dd>
+          </dl>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-green" id="btn-compare"><i class="bi bi-columns-gap me-1"></i> Add to comparison</button>
+            <button class="btn btn-outline-blue" id="btn-bookmark"><i class="bi bi-bookmark-star me-1"></i> <span>Bookmark</span></button>
+            <a class="btn btn-outline-blue" href="/api/solutions/${s.id}/pdf"><i class="bi bi-file-earmark-pdf me-1"></i> Download PDF brief</a>
+            <button class="btn btn-ghost" id="btn-share"><i class="bi bi-share-fill me-1"></i> Share this record</button>
+            ${s.caseStudy ? `<a class="btn btn-blue" href="/case-studies/${SDG.esc(s.caseStudy.slug)}"><i class="bi bi-journal-text me-1"></i> Read the full case study</a>` : ''}
+          </div>
+        </div>
+
+        <div class="panel panel-pad mt-3">
+          <h6 class="text-uppercase" style="letter-spacing:.07em;color:var(--muted);font-size:12px">Replication checklist</h6>
+          <ul class="list-unstyled mb-0 mt-2" style="font-size:14px">
+            <li class="mb-2 d-flex gap-2"><i class="bi bi-check2-circle text-success"></i> Confirm the problem also exists in your state</li>
+            <li class="mb-2 d-flex gap-2"><i class="bi bi-check2-circle text-success"></i> Review the methodology and technologies</li>
+            <li class="mb-2 d-flex gap-2"><i class="bi bi-check2-circle text-success"></i> Estimate cost per beneficiary</li>
+            <li class="mb-2 d-flex gap-2"><i class="bi bi-check2-circle text-success"></i> Read the lessons learned &amp; challenges</li>
+            <li class="d-flex gap-2"><i class="bi bi-arrow-right-circle text-primary"></i> <a href="/add-solution">Submit your adaptation here</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.title = s.title + ' | SDG Knowledge Hub - India';
+
+  // actions
+  document.getElementById('btn-compare').addEventListener('click', () => {
+    SDG.compare.toggle({ id: s.id, title: s.title });
+  });
+  document.getElementById('btn-bookmark').addEventListener('click', async () => {
+    if (!SDG.user) return location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
+    try {
+      const r = await SDG.api('/api/bookmarks', { method: 'POST', body: { solution_id: s.id } });
+      document.getElementById('btn-bookmark').querySelector('span').textContent = r.bookmarked ? 'Bookmarked' : 'Bookmark';
+      SDG.toast(r.message);
+    } catch (e) { SDG.toast(e.message, 'err'); }
+  });
+  document.getElementById('btn-share').addEventListener('click', async () => {
+    const url = location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: s.title, url });
+      else { await navigator.clipboard.writeText(url); SDG.toast('Link copied to clipboard.'); }
+    } catch (e) { SDG.toast('Could not share', 'err'); }
+  });
+  if (s.bookmarked) document.getElementById('btn-bookmark').querySelector('span').textContent = 'Bookmarked';
+
+  // comments
+  document.getElementById('comment-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = document.getElementById('c-body').value.trim();
+    const err = document.getElementById('c-err');
+    if (body.length < 5) { err.textContent = 'Please write at least 5 characters.'; err.style.display = 'block'; return; }
+    err.style.display = 'none';
+    try {
+      const c = await SDG.api(`/api/solutions/${s.id}/comments`, { method: 'POST', body: { body, name: document.getElementById('c-name').value } });
+      const list = document.getElementById('comment-list');
+      if (list.querySelector('.empty-state')) list.innerHTML = '';
+      list.insertAdjacentHTML('afterbegin', commentHtml(c));
+      document.getElementById('c-body').value = '';
+      document.getElementById('c-count').textContent = Number(document.getElementById('c-count').textContent) + 1;
+      SDG.toast('Comment posted.');
+    } catch (e2) { err.textContent = e2.message; err.style.display = 'block'; }
+  });
+
+  // impact chart (relative cost vs beneficiaries comparison against library averages)
+  try {
+    const dash = await SDG.api('/api/dashboard');
+    const avgCost = dash.totals.cost / Math.max(dash.totals.solutions, 1);
+    const avgBen = dash.totals.beneficiaries / Math.max(dash.totals.solutions, 1);
+    new Chart(document.getElementById('impact-chart'), {
+      type: 'bar',
+      data: {
+        labels: ['Project cost (₹)', 'Beneficiaries'],
+        datasets: [
+          { label: 'This solution', data: [s.project_cost, s.target_beneficiaries], backgroundColor: '#0f7b4f', borderRadius: 6 },
+          { label: 'Library average', data: [avgCost, avgBen], backgroundColor: '#1d6fb8', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true, plugins: { legend: { position: 'bottom' } },
+        scales: { x: { grid: { display: false } }, y: { type: 'logarithmic', grid: { color: '#eef3f7' } } }
+      }
+    });
+  } catch (e) {}
+}
+
+function commentHtml(c) {
+  return `<div class="d-flex gap-3 mb-3 pb-3" style="border-bottom:1px solid var(--line)">
+    <span class="avatar">${SDG.esc((c.name || 'A')[0])}</span>
+    <div style="flex:1">
+      <div class="d-flex justify-content-between"><strong style="font-size:14px">${SDG.esc(c.name)}</strong>
+        <small class="text-muted-2">${SDG.date(c.created_at)}</small></div>
+      <p class="mb-0" style="font-size:14.2px">${SDG.esc(c.body)}</p>
+    </div></div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDG Knowledge Hub - India | Discover. Compare. Reuse. Transform India.</title>
+<meta name="description" content="A shared knowledge library of Sustainable Development Goal solutions and successful initiatives from Indian states.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<!-- ============================= HERO ============================= -->
+<header class="hero">
+  <div class="container hero-inner">
+    <span class="hero-kicker"><i class="bi bi-diagram-3-fill"></i> National SDG Knowledge Platform</span>
+    <h1>Discover. Compare. Reuse.<br>Transform India.</h1>
+    <p class="lead mt-3">Search, compare and replicate Sustainable Development Goal solutions that have already
+      worked in Indian states — so every department, researcher, student or NGO can learn from proven initiatives
+      instead of starting from scratch.</p>
+
+    <div class="search-card">
+      <form class="search-row" id="hero-search">
+        <input id="hero-q" type="search" placeholder="Search SDG solutions, states, sectors and keywords…" aria-label="Search">
+        <button class="btn btn-green btn-lg" type="submit"><i class="bi bi-search me-1"></i> Search</button>
+      </form>
+      <div class="search-hints">
+        <span style="font-size:12.5px;color:var(--muted);align-self:center">Try:</span>
+        <button type="button" data-hint="solar">solar energy</button>
+        <button type="button" data-hint="Kerala">Kerala</button>
+        <button type="button" data-hint="girl education">girl education</button>
+        <button type="button" data-hint="water">drinking water</button>
+        <button type="button" data-hint="SHG">self help group</button>
+      </div>
+    </div>
+
+    <div class="d-flex gap-3 mt-4 flex-wrap" style="font-size:14px;color:#cfe2f4">
+      <span><i class="bi bi-check2-circle me-1" style="color:#7ff0b3"></i> State-wise solution records</span>
+      <span><i class="bi bi-check2-circle me-1" style="color:#7ff0b3"></i> Side-by-side comparison</span>
+      <span><i class="bi bi-check2-circle me-1" style="color:#7ff0b3"></i> Detailed case studies &amp; PDF reports</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============================= STATS ============================= -->
+<section class="stats-band">
+  <div class="container">
+    <div class="row g-3" id="stats-row">
+      <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-green"><i class="bi bi-collection-fill"></i></div>
+        <div class="stat-value" id="st-solutions">—</div><div class="stat-label">Total solutions</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-blue"><i class="bi bi-map-fill"></i></div>
+        <div class="stat-value" id="st-states">—</div><div class="stat-label">Participating states</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-amber"><i class="bi bi-bullseye"></i></div>
+        <div class="stat-value" id="st-goals">—</div><div class="stat-label">SDG goals covered</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-rose"><i class="bi bi-journal-richtext"></i></div>
+        <div class="stat-value" id="st-cases">—</div><div class="stat-label">Published case studies</div></div></div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-lg-6"><div class="stat-card d-flex align-items-center gap-3">
+        <div class="stat-icon bg-green mb-0"><i class="bi bi-people-fill"></i></div>
+        <div><div class="stat-value" id="st-ben" style="font-size:1.5rem">—</div>
+        <div class="stat-label">Target beneficiaries</div></div></div></div>
+      <div class="col-6 col-lg-6"><div class="stat-card d-flex align-items-center gap-3">
+        <div class="stat-icon bg-blue mb-0"><i class="bi bi-cash-stack"></i></div>
+        <div><div class="stat-value" id="st-cost" style="font-size:1.5rem">—</div>
+        <div class="stat-label">Documented project investment</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== RECENT SOLUTIONS ======================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Fresh in the library</div>
+        <h2 class="mb-0">Recently added solutions</h2>
+        <p>The latest initiatives submitted and published across Indian states and union territories.</p>
+      </div>
+      <a class="btn btn-outline-blue" href="/explore?sort=newest">View all solutions <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div id="recent-grid" class="row g-4">
+      <div class="col-12">${'' /* filled by JS */}</div>
+    </div>
+    <div class="text-center mt-3"><a class="btn btn-blue" href="/explore">Explore all solutions</a></div>
+  </div>
+</section>
+
+<!-- ====================== POPULAR INITIATIVES ==================== -->
+<section class="section bg-white">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Most viewed</div>
+        <h2 class="mb-0">Popular SDG initiatives</h2>
+        <p>Initiatives that other states are studying most closely for replication.</p>
+      </div>
+      <a class="btn btn-outline-green" href="/explore?sort=popular">See popular <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div id="popular-grid" class="row g-4"></div>
+  </div>
+</section>
+
+<!-- ====================== INDIA MAP + SDG GRID =================== -->
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="section-head mb-3">
+          <div><div class="eyebrow">Solution density</div>
+            <h2 class="mb-0">Explore the India map</h2>
+            <p>Click any state or union territory to see how many SDG solutions are documented there.</p></div>
+        </div>
+        <div class="panel panel-pad">
+          <div class="row g-3 align-items-center mb-3">
+            <div class="col"><div class="chart-box" style="max-width:100%"><div id="home-map" class="map-shell"></div></div></div>
+          </div>
+          <div class="map-legend" id="map-legend"></div>
+          <div class="text-center mt-3"><a class="btn btn-outline-blue btn-sm" href="/map">Open full interactive map</a></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="section-head mb-3">
+          <div><div class="eyebrow">By goal</div><h2 class="mb-0">SDG coverage</h2>
+            <p>Distribution of documented solutions across the 17 Sustainable Development Goals.</p></div>
+        </div>
+        <div class="panel panel-pad">
+          <div class="chart-box"><canvas id="home-sdg-chart" height="330"></canvas></div>
+        </div>
+        <div class="panel panel-pad mt-3">
+          <h5 class="mb-2">Top sectors</h5>
+          <div id="top-sectors"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== CASE STUDIES =========================== -->
+<section class="section bg-white">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">Deep dives</div><h2 class="mb-0">Featured case studies</h2>
+        <p>Full project documentation — problem, objectives, steps, costs, technologies, results and lessons learned.</p></div>
+      <a class="btn btn-outline-blue" href="/case-studies">All case studies <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div id="case-grid" class="row g-4"></div>
+  </div>
+</section>
+
+<!-- ====================== HOW IT WORKS ========================== -->
+<section class="section">
+  <div class="container">
+    <div class="section-head"><div><div class="eyebrow">How it works</div>
+      <h2 class="mb-0">From discovery to replication in four steps</h2></div></div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="panel panel-pad h-100 hover-lift">
+          <div class="steps-num mb-3">1</div><h5>Discover</h5>
+          <p class="text-muted-2 mb-0" style="font-size:14px">Search hundreds of solution records by state, district, SDG goal, sector, year or keyword.</p>
+        </div></div>
+      <div class="col-md-6 col-lg-3">
+        <div class="panel panel-pad h-100 hover-lift">
+          <div class="steps-num mb-3">2</div><h5>Compare</h5>
+          <p class="text-muted-2 mb-0" style="font-size:14px">Put two or more initiatives side by side — cost, duration, beneficiaries, approach and impact.</p>
+        </div></div>
+      <div class="col-md-6 col-lg-3">
+        <div class="panel panel-pad h-100 hover-lift">
+          <div class="steps-num mb-3">3</div><h5>Learn</h5>
+          <p class="text-muted-2 mb-0" style="font-size:14px">Read detailed case studies with implementation steps, challenges, results and downloadable PDFs.</p>
+        </div></div>
+      <div class="col-md-6 col-lg-3">
+        <div class="panel panel-pad h-100 hover-lift">
+          <div class="steps-num mb-3">4</div><h5>Reuse</h5>
+          <p class="text-muted-2 mb-0" style="font-size:14px">Adapt a proven model in your own state and submit it back to the shared knowledge library.</p>
+        </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== CTA ==================================== -->
+<section class="section" style="background:linear-gradient(120deg,#062f55,#0b4f8a 60%,#0f7b4f);color:#fff">
+  <div class="container text-center">
+    <h2 style="color:#fff">Have a successful initiative to share?</h2>
+    <p style="color:#cfe2f4;max-width:640px;margin:10px auto 22px">Government departments, NGOs, researchers and
+      students can submit SDG solutions for review and publication in the national knowledge library.</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a class="btn btn-green btn-lg" href="/add-solution"><i class="bi bi-plus-circle me-1"></i> Add a solution</a>
+      <a class="btn btn-ghost btn-lg" href="/register">Create an account</a>
+    </div>
+  </div>
+</section>
+
+<div class="container mb-4" id="demo-note"></div>
+<div id="main-footer"></div>
+
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+const CHART_COLORS = ['#0f7b4f','#1d6fb8','#f0a202','#16a34a','#0b4f8a','#d1495b','#7c3aed','#0891b2','#be185d','#65a30d'];
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.color = '#5b6b7a';
+
+document.getElementById('hero-search').addEventListener('submit', e => {
+  e.preventDefault();
+  location.href = '/explore?q=' + encodeURIComponent(document.getElementById('hero-q').value.trim());
+});
+document.querySelectorAll('.search-hints button').forEach(b =>
+  b.addEventListener('click', () => { location.href = '/explore?q=' + encodeURIComponent(b.dataset.hint); }));
+
+(async function () {
+  await SDG.initPage('home');
+  const grid = document.getElementById('recent-grid');
+  const pop = document.getElementById('popular-grid');
+  const cgrid = document.getElementById('case-grid');
+  grid.innerHTML = SDG.loading('Loading recent solutions…');
+  pop.innerHTML = SDG.loading('Loading popular initiatives…');
+  cgrid.innerHTML = SDG.loading('Loading case studies…');
+
+  try {
+    const [stats, recent, popular, cases, dash] = await Promise.all([
+      SDG.api('/api/stats'),
+      SDG.api('/api/solutions?sort=newest&limit=6'),
+      SDG.api('/api/solutions?sort=popular&limit=3'),
+      SDG.api('/api/case-studies'),
+      SDG.api('/api/dashboard')
+    ]);
+
+    document.getElementById('st-solutions').textContent = SDG.num(stats.published);
+    document.getElementById('st-states').textContent = SDG.num(stats.states);
+    document.getElementById('st-goals').textContent = stats.goals + ' / 17';
+    document.getElementById('st-cases').textContent = SDG.num(stats.caseStudies);
+    document.getElementById('st-ben').textContent = SDG.num(stats.beneficiaries);
+    document.getElementById('st-cost').textContent = SDG.inr(stats.totalCost);
+
+    grid.innerHTML = recent.items.length
+      ? recent.items.map(s => `<div class="col-md-6 col-lg-4">${SDG.solutionCard(s)}</div>`).join('')
+      : `<div class="col-12">${SDG.empty()}</div>`;
+    pop.innerHTML = popular.items.length
+      ? popular.items.map(s => `<div class="col-md-6 col-lg-4">${SDG.solutionCard(s)}</div>`).join('')
+      : `<div class="col-12">${SDG.empty()}</div>`;
+
+    cgrid.innerHTML = cases.items.slice(0, 3).map(c => `
+      <div class="col-md-6 col-lg-4">
+        <div class="card-solution">
+          <div class="card-thumb" style="height:150px">
+            ${c.image ? `<img src="${SDG.esc(c.image)}" onerror="this.style.display='none'">` : `<div style="font-size:44px;opacity:.5"><i class="bi bi-journal-text"></i></div>`}
+            ${SDG.sdgBadge(c.sdg_goal)}
+          </div>
+          <div class="card-body">
+            <div class="card-meta"><span><i class="bi bi-geo-alt-fill"></i>${SDG.esc(c.state)}</span>
+              <span><i class="bi bi-calendar3"></i>${SDG.esc(c.implementation_year)}</span></div>
+            <h3 class="card-title"><a href="/case-studies/${SDG.esc(c.slug)}">${SDG.esc(c.title)}</a></h3>
+            <p class="card-desc">${SDG.esc(c.overview)}</p>
+            <div class="card-foot">
+              <a class="btn btn-sm btn-blue" href="/case-studies/${SDG.esc(c.slug)}">Read case study</a>
+              <span class="tag tag-green">${SDG.esc(c.sector)}</span>
+            </div>
+          </div>
+        </div>
+      </div>`).join('') || `<div class="col-12">${SDG.empty('bi-journal-text')}</div>`;
+
+    // SDG bar chart
+    const bySdg = dash.bySdg;
+    const labels = bySdg.map(r => 'SDG ' + r.label);
+    const data = bySdg.map(r => r.value);
+    const colors = bySdg.map(r => SDG.sdg(r.label).color);
+    new Chart(document.getElementById('home-sdg-chart'), {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Solutions', data, backgroundColor: colors, borderRadius: 5 }] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { color: '#eef3f7' }, ticks: { precision: 0 } }, y: { grid: { display: false } } }
+      }
+    });
+
+    // top sectors
+    const top = dash.bySector.slice(0, 6);
+    const max = Math.max(...top.map(t => t.value), 1);
+    document.getElementById('top-sectors').innerHTML = top.map(t => `
+      <div class="mb-2">
+        <div class="d-flex justify-content-between" style="font-size:13.5px">
+          <span>${SDG.esc(t.label)}</span><strong>${t.value}</strong></div>
+        <div class="rank-bar"><span style="width:${Math.round(t.value / max * 100)}%"></span></div>
+      </div>`).join('');
+
+    renderHomeMap(dash.byState);
+  } catch (e) {
+    grid.innerHTML = SDG.empty('bi-exclamation-triangle', 'Could not load data', e.message);
+    pop.innerHTML = ''; cgrid.innerHTML = '';
+  }
+})();
+
+/* -------------------------------------------------- home India map */
+async function renderHomeMap(byState) {
+  try {
+    const svgText = await (await fetch('/vendor/india-states.svg')).text();
+    const counts = {};
+    byState.forEach(r => counts[r.state] = r.value);
+    const shell = document.getElementById('home-map');
+    shell.innerHTML = svgText;
+    const svg = shell.querySelector('svg');
+    if (!svg) return;
+    svg.classList.add('india-map');
+    svg.setAttribute('viewBox', '0 0 612 696');
+
+    const maxCount = Math.max(...Object.values(counts), 1);
+    const colorFor = c => {
+      if (!c) return '#dbe4ea';
+      const t = c / maxCount;
+      if (t > 0.75) return '#06513a';
+      if (t > 0.5) return '#0f7b4f';
+      if (t > 0.25) return '#16a34a';
+      return '#7ed3a3';
+    };
+
+    const tip = document.createElement('div');
+    tip.className = 'map-tip'; document.body.appendChild(tip);
+
+    svg.querySelectorAll('path').forEach(p => {
+      const full = p.getAttribute('aria-label') || '';
+      const name = full;
+      const c = counts[name] || 0;
+      p.setAttribute('fill', colorFor(c));
+      p.setAttribute('data-state', name);
+      p.addEventListener('mousemove', e => {
+        tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY - 10) + 'px'; tip.style.opacity = '1';
+        tip.innerHTML = `<strong>${SDG.esc(name)}</strong><br>${c} solution${c === 1 ? '' : 's'} documented`;
+      });
+      p.addEventListener('mouseleave', () => tip.style.opacity = '0');
+      p.addEventListener('click', () => { location.href = '/explore?state=' + encodeURIComponent(name); });
+    });
+
+    document.getElementById('map-legend').innerHTML = `
+      <span><span class="legend-box" style="background:#dbe4ea"></span>No data</span>
+      <span><span class="legend-box" style="background:#7ed3a3"></span>1-2</span>
+      <span><span class="legend-box" style="background:#16a34a"></span>3-4</span>
+      <span><span class="legend-box" style="background:#0f7b4f"></span>5-6</span>
+      <span><span class="legend-box" style="background:#06513a"></span>7+</span>
+      <span class="ms-auto text-muted-2">Click a state to explore its solutions</span>`;
+  } catch (e) { console.warn('map failed', e); }
+}
+</script>
+</body>
+</html>

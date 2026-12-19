@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Panel | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / Admin</div>
+    <h1>Administration &amp; Moderation</h1>
+    <p>Review contributor submissions, approve, publish, feature or reject records, manage users and moderate comments.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div id="denied" class="panel panel-pad text-center py-5" style="display:none">
+    <i class="bi bi-shield-exclamation" style="font-size:44px;color:#c9d7e3"></i>
+    <h4 class="mt-2">Administrator access required</h4>
+    <p class="text-muted-2">Log in with the demo administrator account to open this panel.</p>
+    <div class="d-flex gap-2 justify-content-center">
+      <a class="btn btn-blue" href="/login?next=/admin">Log in as admin</a>
+      <a class="btn btn-ghost" href="/">Back home</a>
+    </div>
+    <p class="text-muted-2 mt-3 mb-0" style="font-size:13px">Access is restricted to accounts granted the administrator role.
+      <a href="/forgot-password">Forgot your password?</a></p>
+  </div>
+
+  <div id="panel" style="display:none">
+    <ul class="nav nav-pills mb-4 gap-2 flex-wrap" id="tabs">
+      <li><button class="chip-btn on" data-tab="queue"><i class="bi bi-inbox me-1"></i>Submissions</button></li>
+      <li><button class="chip-btn" data-tab="all"><i class="bi bi-collection me-1"></i>All records</button></li>
+      <li><button class="chip-btn" data-tab="users"><i class="bi bi-people me-1"></i>Users</button></li>
+      <li><button class="chip-btn" data-tab="comments"><i class="bi bi-chat-left-text me-1"></i>Comments</button></li>
+    </ul>
+
+    <div class="panel panel-pad" id="tab-queue">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="mb-0">Review queue <span class="count-badge" id="q-count">—</span></h5>
+        <input class="form-control" id="q-filter" placeholder="Filter by title or state…" style="max-width:280px">
+      </div>
+      <div class="table-wrap">
+        <table class="table-sdg" id="queue-table">
+          <thead><tr><th>ID</th><th>Title</th><th>State</th><th>SDG</th><th>Sector</th>
+            <th>Status</th><th>Submitted</th><th style="min-width:290px">Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel panel-pad" id="tab-all" style="display:none">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="mb-0">All solution records</h5>
+        <input class="form-control" id="a-filter" placeholder="Filter…" style="max-width:280px">
+      </div>
+      <div class="table-wrap">
+        <table class="table-sdg" id="all-table">
+          <thead><tr><th>ID</th><th>Title</th><th>State</th><th>Cost</th><th>Views</th>
+            <th>Status</th><th style="min-width:330px">Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel panel-pad" id="tab-users" style="display:none">
+      <h5 class="mb-3">Registered users</h5>
+      <div class="table-wrap">
+        <table class="table-sdg" id="users-table">
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>State</th>
+            <th>Submissions</th><th>Comments</th><th>Change role</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel panel-pad" id="tab-comments" style="display:none">
+      <h5 class="mb-3">Recent comments</h5>
+      <div id="comments-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let QUEUE = [];
+(async function () {
+  await SDG.initPage('admin');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> this panel operates on the local sample database only.</div>`;
+
+  if (!SDG.user || SDG.user.role !== 'admin') {
+    document.getElementById('denied').style.display = 'block';
+    return;
+  }
+  document.getElementById('panel').style.display = 'block';
+
+  document.querySelectorAll('#tabs .chip-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#tabs .chip-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    ['queue', 'all', 'users', 'comments'].forEach(t =>
+      document.getElementById('tab-' + t).style.display = t === b.dataset.tab ? 'block' : 'none');
+    if (b.dataset.tab === 'users') loadUsers();
+    if (b.dataset.tab === 'comments') loadComments();
+  }));
+
+  document.getElementById('q-filter').addEventListener('input', () => renderQueue());
+  document.getElementById('a-filter').addEventListener('input', () => renderAll());
+
+  await loadQueue();
+  loadUsers(); loadComments();
+})();
+
+async function loadQueue() {
+  try {
+    const r = await SDG.api('/api/admin/queue');
+    QUEUE = r.items;
+    document.getElementById('q-count').textContent = QUEUE.filter(x => x.status === 'pending').length + ' pending';
+    renderQueue(); renderAll();
+  } catch (e) { SDG.toast(e.message, 'err'); }
+}
+
+function statusTag(s) {
+  const cls = { published: 'tag-green', approved: 'tag', pending: 'tag-amber', rejected: 'tag-red', draft: 'tag-grey' }[s] || 'tag-grey';
+  return `<span class="tag ${cls}">${SDG.esc(s)}</span>`;
+}
+function actions(row, full) {
+  const btns = [];
+  if (row.status !== 'published') btns.push(`<button class="btn btn-sm btn-green" data-act="published">Publish</button>`);
+  if (row.status !== 'approved') btns.push(`<button class="btn btn-sm btn-outline-blue" data-act="approved">Approve</button>`);
+  if (row.status !== 'pending') btns.push(`<button class="btn btn-sm btn-ghost" data-act="pending">Back to queue</button>`);
+  if (row.status !== 'rejected') btns.push(`<button class="btn btn-sm btn-outline-danger" data-act="rejected">Reject</button>`);
+  if (full) btns.push(`<button class="btn btn-sm btn-ghost" data-act="feature"><i class="bi bi-star"></i></button>`);
+  btns.push(`<a class="btn btn-sm btn-ghost" href="/explore?id=${row.id}" target="_blank">View</a>`);
+  btns.push(`<button class="btn btn-sm btn-ghost text-danger" data-act="delete"><i class="bi bi-trash"></i></button>`);
+  return btns.map(b => `<span class="d-inline-block me-1 mb-1">${b}</span>`).join('');
+}
+
+function renderQueue() {
+  const f = document.getElementById('q-filter').value.trim().toLowerCase();
+  const rows = QUEUE.filter(r => r.status === 'pending' || r.status === 'rejected' || r.status === 'approved')
+    .filter(r => !f || r.title.toLowerCase().includes(f) || r.state.toLowerCase().includes(f));
+  const tb = document.querySelector('#queue-table tbody');
+  tb.innerHTML = rows.length ? rows.map(r => `
+    <tr data-id="${r.id}">
+      <td>${r.id}</td>
+      <td style="max-width:280px"><strong>${SDG.esc(r.title)}</strong><br><small class="text-muted-2">${SDG.esc(r.department || '')}</small></td>
+      <td>${SDG.esc(r.state)}</td>
+      <td>${SDG.sdgBadge(r.sdg_goal)}</td>
+      <td>${SDG.esc(r.sector)}</td>
+      <td>${statusTag(r.status)}</td>
+      <td>${SDG.date(r.created_at)}</td>
+      <td>${actions(r)}</td>
+    </tr>`).join('') : `<tr><td colspan="8">${SDG.empty('bi-check2-circle', 'Queue is clear', 'No pending submissions right now.')}</td></tr>`;
+  wireActions(tb);
+}
+
+function renderAll() {
+  const f = document.getElementById('a-filter').value.trim().toLowerCase();
+  const rows = QUEUE.filter(r => !f || r.title.toLowerCase().includes(f) || r.state.toLowerCase().includes(f));
+  const tb = document.querySelector('#all-table tbody');
+  tb.innerHTML = rows.map(r => `
+    <tr data-id="${r.id}">
+      <td>${r.id}</td>
+      <td style="max-width:260px">${SDG.esc(r.title)}</td>
+      <td>${SDG.esc(r.state)}</td>
+      <td>${SDG.inr(r.project_cost)}</td>
+      <td>${SDG.num(r.views || 0)}</td>
+      <td>${statusTag(r.status)}</td>
+      <td>${actions(r, true)}</td>
+    </tr>`).join('') || `<tr><td colspan="7">${SDG.empty()}</td></tr>`;
+  wireActions(tb);
+}
+
+function wireActions(scope) {
+  scope.querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', async () => {
+    const id = Number(b.closest('tr').dataset.id);
+    const act = b.dataset.act;
+    b.disabled = true;
+    try {
+      if (act === 'delete') {
+        if (!confirm('Permanently delete this solution, its comments and case study?')) { b.disabled = false; return; }
+        await SDG.api('/api/solutions/' + id, { method: 'DELETE' });
+        SDG.toast('Record deleted.');
+      } else if (act === 'feature') {
+        const r = await SDG.api(`/api/solutions/${id}/feature`, { method: 'POST', body: {} });
+        SDG.toast(r.message);
+      } else {
+        const r = await SDG.api(`/api/solutions/${id}/moderate`, { method: 'POST', body: { action: act } });
+        SDG.toast(r.message);
+      }
+      await loadQueue();
+    } catch (e) { SDG.toast(e.message, 'err'); b.disabled = false; }
+  }));
+}
+
+async function loadUsers() {
+  try {
+    const r = await SDG.api('/api/admin/users');
+    document.querySelector('#users-table tbody').innerHTML = r.items.map(u => `
+      <tr><td>${u.id}</td><td>${SDG.esc(u.name)}</td><td>${SDG.esc(u.email)}</td>
+        <td>${statusTag(u.role === 'admin' ? 'published' : u.role === 'contributor' ? 'approved' : 'draft').replace('published', 'admin').replace('approved', 'contributor').replace('draft', 'user')}</td>
+        <td>${SDG.esc(u.state || '—')}</td><td>${u.submissions}</td><td>${u.comments}</td>
+        <td><select class="form-select form-select-sm" data-uid="${u.id}" style="width:auto">
+          ${['admin', 'contributor', 'user'].map(r2 => `<option ${u.role === r2 ? 'selected' : ''}>${r2}</option>`).join('')}
+        </select></td></tr>`).join('');
+    document.querySelectorAll('#users-table select').forEach(s => s.addEventListener('change', async () => {
+      try {
+        await SDG.api('/api/admin/users/' + s.dataset.uid + '/role', { method: 'POST', body: { role: s.value } });
+        SDG.toast('Role updated to ' + s.value + '.');
+      } catch (e) { SDG.toast(e.message, 'err'); }
+    }));
+  } catch (e) {}
+}
+
+async function loadComments() {
+  try {
+    const dash = await SDG.api('/api/dashboard');
+    const ids = dash.recent.map(r => r.id);
+    const all = [];
+    for (const id of ids.slice(0, 8)) {
+      try { const s = await SDG.api('/api/solutions/' + id); (s.comments || []).forEach(c => all.push({ ...c, solution: s.title, sid: id })); } catch (e) {}
+    }
+    document.getElementById('comments-list').innerHTML = all.length ? all.map(c => `
+      <div class="d-flex gap-3 mb-3 pb-3" style="border-bottom:1px solid var(--line)">
+        <span class="avatar">${SDG.esc((c.name || 'A')[0])}</span>
+        <div style="flex:1">
+          <strong style="font-size:14px">${SDG.esc(c.name)}</strong>
+          <small class="text-muted-2"> on <a href="/explore?id=${c.sid}">${SDG.esc(c.solution)}</a> · ${SDG.date(c.created_at)}</small>
+          <p class="mb-0" style="font-size:14.2px">${SDG.esc(c.body)}</p>
+        </div>
+      </div>`).join('') : SDG.empty('bi-chat-left', 'No comments yet');
+  } catch (e) {}
+}
+</script>
+</body>
+</html>

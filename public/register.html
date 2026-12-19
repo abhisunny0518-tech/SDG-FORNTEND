@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.auth-wrap { min-height: calc(100vh - 220px); display: grid; place-items: center; padding: 44px 16px; }
+.auth-side { background: linear-gradient(140deg, #0f7b4f, #0b4f8a); color: #fff; border-radius: 18px 0 0 18px; padding: 40px 34px; }
+@media (max-width: 820px) { .auth-side { border-radius: 18px 18px 0 0; } }
+</style>
+</head>
+<body>
+<div id="main-nav"></div>
+
+<div class="auth-wrap">
+  <div class="auth-card panel" style="overflow:hidden;width:100%;max-width:1000px">
+    <div class="row g-0">
+      <div class="col-md-4 auth-side">
+        <div class="brand mb-4"><span class="brand-mark">SDG</span>
+          <span><span class="brand-name" style="color:#fff">SDG Knowledge Hub</span><br>
+            <span class="brand-sub" style="color:#cfe2f4">India</span></span></div>
+        <h4 style="color:#fff">Join the knowledge network</h4>
+        <p style="color:#e2eefb;font-size:14.5px">Create an account to contribute solution records, bookmark initiatives and follow the analytics behind India's SDG progress.</p>
+        <hr style="border-color:rgba(255,255,255,.2)">
+        <div style="font-size:13.8px;color:#e2eefb">
+          <p class="mb-2 d-flex gap-2"><i class="bi bi-person-check-fill"></i>
+            <span><strong>General User</strong><br>Search, compare, bookmark and comment.</span></p>
+          <p class="mb-2 d-flex gap-2"><i class="bi bi-pencil-square"></i>
+            <span><strong>Contributor</strong><br>Submit new solutions for admin review.</span></p>
+          <p class="mb-0 d-flex gap-2"><i class="bi bi-shield-lock-fill"></i>
+            <span><strong>Administrator</strong><br>Approve, publish, edit and moderate (assigned by the secretariat).</span></p>
+        </div>
+      </div>
+
+      <div class="col-md-8 p-4 p-md-5">
+        <h4 class="mb-1">Create your account</h4>
+        <p class="text-muted-2" style="font-size:14px">All fields marked * are required.</p>
+        <div class="alert alert-danger" id="form-error" style="display:none;font-size:13.5px"></div>
+        <form id="reg-form" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="name">Full name *</label>
+              <input class="form-control" id="name" placeholder="e.g. Priya Sharma">
+              <div class="invalid-feedback" data-for="name"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="email">Email address *</label>
+              <input class="form-control" id="email" type="email" placeholder="you@example.in">
+              <div class="invalid-feedback" data-for="email"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="role">Account type *</label>
+              <select class="form-select" id="role">
+                <option value="user">General User — browse, compare, bookmark</option>
+                <option value="contributor">Contributor — also submit solutions</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="state">State / UT</label>
+              <select class="form-select" id="state"><option value="">Prefer not to say</option></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="org">Department / Organisation</label>
+              <input class="form-control" id="org" placeholder="e.g. Department of Rural Development / University / NGO">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="password">Password * <small class="text-muted-2">(min 8 characters)</small></label>
+              <input class="form-control" id="password" type="password" autocomplete="new-password">
+              <div class="invalid-feedback" data-for="password"></div>
+              <div class="rank-bar mt-2"><span id="pw-bar" style="width:0"></span></div>
+              <small class="text-muted-2" id="pw-hint">Use a mix of letters, numbers and symbols.</small>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="confirm">Confirm password *</label>
+              <input class="form-control" id="confirm" type="password" autocomplete="new-password">
+              <div class="invalid-feedback" data-for="confirm"></div>
+            </div>
+            <div class="col-12">
+              <label class="d-flex gap-2 align-items-start" style="font-size:13.5px">
+                <input type="checkbox" id="terms" class="mt-1" style="width:auto;accent-color:var(--green-700)">
+                <span>I agree that this is a <strong>demonstration portal</strong> and that records I submit are stored only in the local sample database.</span>
+              </label>
+              <div class="invalid-feedback" data-for="terms"></div>
+            </div>
+          </div>
+          <button class="btn btn-green w-100 btn-lg mt-3" type="submit" id="btn-reg">
+            <i class="bi bi-person-plus me-1"></i> Create account</button>
+        </form>
+        <hr class="divider-dash">
+        <p class="mb-0 text-center" style="font-size:14.2px">Already registered? <a href="/login">Log in</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+(async function () {
+  await SDG.initPage('register');
+  if (SDG.user) { location.href = '/profile'; return; }
+  SDG.states.forEach(s => document.getElementById('state').add(new Option(s, s)));
+
+  const pw = document.getElementById('password');
+  pw.addEventListener('input', () => {
+    const v = pw.value; let score = 0;
+    if (v.length >= 8) score++; if (v.length >= 12) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v)) score++; if (/[^A-Za-z0-9]/.test(v)) score++;
+    const pct = Math.min(score * 20, 100);
+    const bar = document.getElementById('pw-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = pct < 40 ? '#d1495b' : pct < 70 ? '#f0a202' : '#16a34a';
+    document.getElementById('pw-hint').textContent = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong', 'Excellent'][score];
+  });
+
+  function setErr(key, msg) {
+    const el = document.querySelector(`.invalid-feedback[data-for="${key}"]`);
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.style.display = 'block'; }
+    else { el.style.display = 'none'; }
+  }
+
+  document.getElementById('reg-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    ['name','email','password','confirm','terms'].forEach(k => setErr(k, ''));
+    document.getElementById('form-error').style.display = 'none';
+
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = pw.value;
+    const confirm = document.getElementById('confirm').value;
+    let ok = true;
+
+    if (name.length < 2) { setErr('name', 'Please enter your full name.'); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setErr('email', 'Enter a valid email address.'); ok = false; }
+    if (password.length < 8) { setErr('password', 'Password must be at least 8 characters.'); ok = false; }
+    if (password !== confirm) { setErr('confirm', 'Passwords do not match.'); ok = false; }
+    if (!document.getElementById('terms').checked) { setErr('terms', 'Please confirm the demonstration notice.'); ok = false; }
+    if (!ok) { document.querySelector('.invalid-feedback[style*="block"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+
+    const btn = document.getElementById('btn-reg');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Creating account…';
+    try {
+      const r = await SDG.api('/api/auth/register', { method: 'POST', body: {
+        name, email, password, confirm, role: document.getElementById('role').value,
+        state: document.getElementById('state').value, organisation: document.getElementById('org').value.trim()
+      }});
+      SDG.user = r.user; window.__USER__ = r.user;
+      SDG.toast(r.message);
+      setTimeout(() => location.href = r.user.role === 'contributor' ? '/add-solution' : '/', 700);
+    } catch (err) {
+      const errs = (err.data && err.data.errors) || {};
+      Object.keys(errs).forEach(k => setErr(k, errs[k]));
+      const box = document.getElementById('form-error');
+      box.style.display = 'block';
+      box.textContent = Object.keys(errs).length ? 'Please correct the highlighted fields.' : err.message;
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-person-plus me-1"></i> Create account';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive India Map | SDG Knowledge Hub - India</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f7b4f'/><text y='72' x='50' text-anchor='middle' font-size='44' font-family='Arial' font-weight='bold' fill='white'>SDG</text></svg>">
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="main-nav"></div>
+
+<header class="page-head">
+  <div class="container">
+    <div class="breadcrumb-soft"><a href="/">Home</a> / India Map</div>
+    <h1>Interactive India Map</h1>
+    <p>All states and union territories, coloured by how many SDG solutions are documented. Click a state to explore its solutions.</p>
+  </div>
+</header>
+
+<div class="container mt-4" id="demo-note"></div>
+
+<div class="container mt-3 pb-5">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h5 class="mb-0">Solution density by state / UT</h5>
+          <div class="pill-row">
+            <button class="chip-btn on" data-metric="value">Solutions</button>
+            <button class="chip-btn" data-metric="beneficiaries">Beneficiaries</button>
+            <button class="chip-btn" data-metric="cost">Project cost</button>
+          </div>
+        </div>
+        <div id="big-map" class="map-shell"></div>
+        <div class="map-legend mt-3" id="legend"></div>
+      </div>
+
+      <div class="panel panel-pad mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">State leaderboard</h5>
+          <input class="form-control" id="lb-filter" placeholder="Search state…" style="max-width:230px">
+        </div>
+        <div class="table-wrap">
+          <table class="table-sdg" id="lb-table">
+            <thead><tr><th>#</th><th>State / UT</th><th>Solutions</th><th>Beneficiaries</th><th>Cost</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="panel panel-pad sticky-side">
+        <h5 class="mb-1" id="sel-title">Select a state</h5>
+        <p class="text-muted-2" style="font-size:13.5px" id="sel-sub">Click any state on the map to see a quick summary of its documented SDG solutions.</p>
+        <div id="sel-body"></div>
+        <hr class="divider-dash">
+        <h6>Top SDG goals in the library</h6>
+        <div id="goal-bars" class="mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let DATA = null, METRIC = 'value', svgPathCache = null;
+const fmt = (m, v) => m === 'cost' ? SDG.inr(v) : SDG.num(v);
+
+(async function () {
+  await SDG.initPage('map');
+  document.getElementById('demo-note').innerHTML = `<div class="demo-note"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Demonstration data:</strong> counts reflect the sample solution records in the demo database.</div>`;
+
+  try {
+    DATA = await SDG.api('/api/dashboard');
+  } catch (e) {
+    document.getElementById('big-map').innerHTML = SDG.empty('bi-exclamation-triangle', 'Map data unavailable', e.message);
+    return;
+  }
+
+  const svgText = await (await fetch('/vendor/india-states.svg')).text();
+  svgPathCache = svgText;
+  document.getElementById('big-map').innerHTML = svgText;
+  const svg = document.getElementById('big-map').querySelector('svg');
+  svg.classList.add('india-map');
+
+  document.querySelectorAll('[data-metric]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-metric]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); METRIC = b.dataset.metric; paint(); renderLegend(); renderLeaderboard();
+  }));
+
+  paint(); renderLegend(); renderLeaderboard(); renderGoals();
+
+  const tip = document.createElement('div'); tip.className = 'map-tip'; document.body.appendChild(tip);
+  svg.querySelectorAll('path').forEach(p => {
+    const name = p.getAttribute('aria-label') || '';
+    p.addEventListener('mousemove', e => {
+      const row = rowOf(name);
+      tip.style.opacity = 1; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY - 14 + 'px';
+      tip.innerHTML = `<strong>${SDG.esc(name)}</strong><br>${row ? fmt(METRIC, row[METRIC]) : 'No data'}<br>
+        <span style="opacity:.75;font-size:11.5px">Click to explore</span>`;
+    });
+    p.addEventListener('mouseleave', () => tip.style.opacity = 0);
+    p.addEventListener('click', () => selectState(name));
+  });
+
+  // preselect from ?state=
+  const initial = SDG.qs('state');
+  if (initial) selectState(initial, false);
+})();
+
+function rowOf(name) { return (DATA.byState || []).find(r => r.state === name); }
+function vals() { return DATA.byState.map(r => r[METRIC]); }
+
+function paint() {
+  const svg = document.getElementById('big-map').querySelector('svg');
+  const v = vals().filter(x => x > 0);
+  const max = Math.max(...v, 1);
+  svg.querySelectorAll('path').forEach(p => {
+    const row = rowOf(p.getAttribute('aria-label') || '');
+    const x = row ? row[METRIC] : 0;
+    if (!x) { p.setAttribute('fill', '#dbe4ea'); return; }
+    const t = x / max;
+    p.setAttribute('fill', t > .75 ? '#06513a' : t > .5 ? '#0f7b4f' : t > .25 ? '#16a34a' : '#7ed3a3');
+  });
+}
+
+function renderLegend() {
+  document.getElementById('legend').innerHTML = `
+    <span><span class="legend-box" style="background:#dbe4ea"></span>No data</span>
+    <span><span class="legend-box" style="background:#7ed3a3"></span>Lower</span>
+    <span><span class="legend-box" style="background:#16a34a"></span>Medium</span>
+    <span><span class="legend-box" style="background:#0f7b4f"></span>High</span>
+    <span><span class="legend-box" style="background:#06513a"></span>Highest (${fmt(METRIC, Math.max(...vals(), 0))})</span>`;
+}
+
+async function selectState(name, push = true) {
+  const row = rowOf(name);
+  document.getElementById('sel-title').textContent = name;
+  document.getElementById('sel-sub').textContent = row
+    ? `${row.value} solution${row.value === 1 ? '' : 's'} · ${SDG.num(row.beneficiaries)} beneficiaries · ${SDG.inr(row.cost)} documented investment`
+    : 'No solutions are documented for this state yet in the demonstration dataset.';
+  const body = document.getElementById('sel-body');
+  body.innerHTML = SDG.loading('Loading state solutions…');
+  if (push) history.replaceState(null, '', '/map?state=' + encodeURIComponent(name));
+
+  try {
+    const r = await SDG.api('/api/solutions?state=' + encodeURIComponent(name) + '&limit=5');
+    body.innerHTML = r.items.length ? `
+      <div class="d-flex flex-column gap-2 mt-2">
+        ${r.items.map(s => `<a class="panel panel-pad d-block" href="/explore?id=${s.id}" style="text-decoration:none;color:inherit;padding:11px 13px">
+          <div class="d-flex justify-content-between gap-2"><strong style="font-size:13.8px">${SDG.esc(s.title)}</strong>${SDG.sdgBadge(s.sdg_goal)}</div>
+          <small class="text-muted-2">${SDG.esc(s.sector)} · ${SDG.inr(s.project_cost)} · ${SDG.num(s.target_beneficiaries)} beneficiaries</small>
+        </a>`).join('')}
+      </div>
+      <a class="btn btn-blue w-100 mt-3" href="/explore?state=${encodeURIComponent(name)}">View all ${r.total} solutions</a>`
+      : `<div class="empty-state py-4"><i class="bi bi-geo-alt"></i><p class="mb-0">No solutions yet — be the first to
+         <a href="/add-solution">add one from ${SDG.esc(name)}</a>.</p></div>`;
+  } catch (e) { body.innerHTML = SDG.empty('bi-exclamation-triangle', e.message); }
+}
+
+function renderLeaderboard() {
+  const rows = [...DATA.byState].sort((a, b) => b[METRIC] - a[METRIC]);
+  const max = Math.max(...rows.map(r => r[METRIC]), 1);
+  const f = document.getElementById('lb-filter').value.trim().toLowerCase();
+  const filtered = rows.filter(r => !f || r.state.toLowerCase().includes(f));
+  document.querySelector('#lb-table tbody').innerHTML = filtered.map((r, i) => `
+    <tr style="cursor:pointer" data-state="${SDG.esc(r.state)}">
+      <td>${i + 1}</td>
+      <td><strong>${SDG.esc(r.state)}</strong></td>
+      <td>${SDG.num(r.value)}</td>
+      <td>${SDG.num(r.beneficiaries)}</td>
+      <td>${SDG.inr(r.cost)}</td>
+      <td style="min-width:120px"><div class="rank-bar"><span style="width:${Math.round(r[METRIC] / max * 100)}%"></span></div></td>
+    </tr>`).join('');
+  document.querySelectorAll('#lb-table tbody tr').forEach(tr =>
+    tr.addEventListener('click', () => { selectState(tr.dataset.state); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+}
+document.getElementById('lb-filter').addEventListener('input', renderLeaderboard);
+
+function renderGoals() {
+  const rows = DATA.bySdg.slice().sort((a, b) => b.value - a.value);
+  const max = Math.max(...rows.map(r => r.value), 1);
+  document.getElementById('goal-bars').innerHTML = rows.map(r => `
+    <div class="mb-2">
+      <div class="d-flex justify-content-between" style="font-size:13.2px">
+        <a href="/explore?sdg=${r.label}">SDG ${r.label}: ${SDG.esc(SDG.sdg(r.label).name)}</a><strong>${r.value}</strong>
+      </div>
+      <div class="rank-bar"><span style="width:${Math.round(r.value / max * 100)}%;background:${SDG.sdg(r.label).color}"></span></div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
