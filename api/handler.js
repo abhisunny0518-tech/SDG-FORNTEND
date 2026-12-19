@@ -1,6 +1,6 @@
-/* Vercel serverless entry point.
-   Every request (pages, API, static assets) is routed here by the rewrite in
-   vercel.json, and the whole existing router from server.js handles it.
+/* Vercel serverless entry point (plain filename: api/handler.js).
+   The rewrite in vercel.json sends every request here, and the whole existing
+   router from server.js handles it.
 
    Depending on how the platform reports the rewritten URL, the original path
    may arrive as req.url, as the dynamic route parameter, or prefixed with
@@ -20,7 +20,7 @@ try {
   console.log('[vercel] server.js loaded OK');
 } catch (e) {
   loadError = e;
-  console.error('[vercel] LOAD ERROR:', e && e.stack || e);
+  console.error('[vercel] LOAD ERROR:', (e && e.stack) || e);
 }
 
 function send(res, status, body) {
@@ -41,8 +41,8 @@ function fileExists(p) {
 }
 
 /* Last-resort safety net: log crashes so they appear in Vercel's runtime logs */
-process.on('uncaughtException', e => console.error('[uncaughtException]', e && e.stack || e));
-process.on('unhandledRejection', e => console.error('[unhandledRejection]', e && e.stack || e));
+process.on('uncaughtException', e => console.error('[uncaughtException]', (e && e.stack) || e));
+process.on('unhandledRejection', e => console.error('[unhandledRejection]', (e && e.stack) || e));
 
 module.exports = function vercelHandler(req, res) {
   if (loadError) {
@@ -57,7 +57,7 @@ module.exports = function vercelHandler(req, res) {
     let pathname = decodeURIComponent(u.pathname);
     const params = u.searchParams;
 
-    if (pathname === '/api/[[...path]]' || pathname === '/api/render') {
+    if (pathname === '/api/handler' || pathname === '/api/render') {
       // rewrite filled the catch-all route parameter
       const seg = params.getAll('path').map(s => String(s).replace(/^\/+|\/+$/g, '')).join('/');
       pathname = '/' + seg;
@@ -74,15 +74,15 @@ module.exports = function vercelHandler(req, res) {
     const out = mod.handler(req, res);
     if (out && typeof out.catch === 'function') {
       out.catch(err => {
-        console.error('[handler rejected]', err && err.stack || err);
-        send(res, 500, { error: 'HANDLER_ERROR: ' + (err && err.message || String(err)) });
+        console.error('[handler rejected]', (err && err.stack) || err);
+        send(res, 500, { error: 'HANDLER_ERROR: ' + ((err && err.message) || String(err)) });
       });
     }
   } catch (err) {
-    console.error('[entry error]', err && err.stack || err);
+    console.error('[entry error]', (err && err.stack) || err);
     send(res, 500, {
-      error: 'ENTRY_ERROR: ' + (err && err.message || String(err)),
-      stack: String(err && err.stack || '').split('\n').slice(0, 6)
+      error: 'ENTRY_ERROR: ' + ((err && err.message) || String(err)),
+      stack: String((err && err.stack) || '').split('\n').slice(0, 6)
     });
   }
 };

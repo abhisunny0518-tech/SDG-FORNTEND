@@ -1,10 +1,10 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/api/[[...path]]" }
+    { "source": "/(.*)", "destination": "/api/handler" }
   ],
   "functions": {
-    "api/[[...path]].js": {
+    "api/handler.js": {
       "includeFiles": "public/**",
       "maxDuration": 30
     }

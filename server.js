@@ -833,7 +833,9 @@ function isPage(pathname) {
 }
 
 const server = http.createServer(handler);
-module.exports = { handler, hasRoute, isPage, PUBLIC, UPLOADS };
+/* Default export MUST be a function (Vercel rejects object default exports);
+   metadata is attached as properties so destructuring still works. */
+module.exports = Object.assign(handler, { handler, hasRoute, isPage, PUBLIC, UPLOADS });
 
 function serveFile(res, filePath) {
   if (!filePath.startsWith(PUBLIC) && !filePath.startsWith(UPLOADS)) return notFound(res);
@@ -862,7 +864,7 @@ function injectUser(content, user) {
   return script + content;
 }
 
-if (require.main === module) server.listen(PORT, () => {
+if (require.main === module && !process.env.VERCEL) server.listen(PORT, () => {
   console.log('\n  ╔══════════════════════════════════════════════════════════╗');
   console.log('  ║  SDG Knowledge Hub - India                              ║');
   console.log(`  ║  Running on http://localhost:${PORT}                       ║`);
