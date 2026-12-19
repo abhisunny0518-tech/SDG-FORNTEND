@@ -4,3 +4,5 @@ database/*.db-*
 .vercel
 start-sdg-hub.bat
 *.log
+
+.vercel
