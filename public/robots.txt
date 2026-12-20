@@ -1,0 +1,7 @@
+# SDG Knowledge Hub - India
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# The full page list is published as a sitemap:
+Sitemap: https://sdg-backend-cqty.onrender.com/sitemap.xml

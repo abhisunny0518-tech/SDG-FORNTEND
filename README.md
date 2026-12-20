@@ -102,6 +102,34 @@ $env:DATABASE_URL="pglite://"; node server.js
 > **Never commit a real `DATABASE_URL`** — it contains a database password.
 > Keep it in the Render dashboard (or an untracked local env file).
 
+### Google Search Console (appear in Google search)
+
+The site already ships with `robots.txt` and `sitemap.xml` (listing every public
+page and case study). To hand them to Google:
+
+1. **Get the site live first** — set `DATABASE_URL` (Neon) on Render, then open
+   your site URL (e.g. `https://sdg-backend-cqty.onrender.com`) and confirm the
+   homepage loads.
+2. Go to <https://search.google.com/search-console> → **Add property** →
+   **URL prefix** → enter your site URL → Continue.
+3. Choose the **HTML tag** verification method and copy only the `content`
+   value (a long string like `AbC123xyz...`).
+4. Render dashboard → your service → **Environment** → add a variable
+   `GOOGLE_SITE_VERIFICATION` = that value → Save (the service redeploys and
+   injects the tag into every page automatically).
+5. Back in Search Console press **Verify**.
+6. Left menu → **Sitemaps** → enter `sitemap.xml` → **Submit**.
+7. **URL Inspection** on your homepage → **Request indexing** to kick-start
+   crawling.
+
+Notes:
+
+* Submit **one** property only — do not add the old Vercel URL (it is broken).
+* Render's free plan sleeps after ~15 minutes without traffic, so the first
+  Googlebot visit may take 30-60 s to wake the service. Google retries, but a
+  custom domain on a warm instance will index faster.
+* If you add case studies later, append their URLs to `public/sitemap.xml`.
+
 ---
 
 ## 4. Demo accounts

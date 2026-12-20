@@ -91,6 +91,27 @@ async function suite() {
     const r = await get('/case-studies/himachal-jal-jeevan-case-study');
     A(r.status === 200, 'status ' + r.status);
   });
+  await t('robots.txt allows crawling + points to sitemap', async () => {
+    const r = await get('/robots.txt');
+    A(r.status === 200, 'status ' + r.status);
+    A(r.ct.includes('text/plain'), 'content-type ' + r.ct);
+    A(r.data.includes('User-agent: *'), 'no user-agent line');
+    A(r.data.includes('Sitemap:'), 'no sitemap line');
+    A(r.data.includes('Disallow: /api/'), 'API not disallowed');
+  });
+  await t('sitemap.xml lists pages + case studies, no utility pages', async () => {
+    const r = await get('/sitemap.xml');
+    A(r.status === 200, 'status ' + r.status);
+    A(r.ct.includes('xml'), 'content-type ' + r.ct);
+    A(r.data.includes('<urlset'), 'not a urlset');
+    A(r.data.includes('/case-studies/himachal-jal-jeevan-case-study'), 'missing case study');
+    A(!r.data.includes('/admin') && !r.data.includes('/login'), 'utility pages listed');
+  });
+  await t('google-site-verification meta injected from env', async () => {
+    const r = await get('/');
+    A(r.data.includes('name="google-site-verification"'), 'meta missing');
+    A(r.data.includes('content="smoke-verify-token-123"'), 'token missing');
+  });
   await t('static assets served', async () => {
     const r = await get('/css/style.css');
     A(r.status === 200 && r.ct.includes('css'), 'style.css ' + r.status);
@@ -449,6 +470,7 @@ async function main() {
   const env = { ...process.env, PORT: String(PORT) };
   if (MODE === 'pglite') env.DATABASE_URL = 'pglite://';
   else { delete env.DATABASE_URL; env.SDG_DB_PATH = TMP_DB; }
+  env.GOOGLE_SITE_VERIFICATION = 'smoke-verify-token-123';
 
   const child = spawn(process.execPath, ['server.js'], { cwd: PROJECT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';

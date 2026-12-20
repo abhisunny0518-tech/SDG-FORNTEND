@@ -35,7 +35,8 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.pdf': 'application/pdf',
-  '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.woff2': 'font/woff2'
+  '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8'
 };
 const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -862,9 +863,13 @@ function notFound(res) {
 /* Inject the signed-in user into the shared nav before sending the page */
 function injectUser(content, user) {
   const payload = user ? publicUser(user) : null;
-  const script = `<script>window.__USER__=${JSON.stringify(payload)};window.__DEMO__=${JSON.stringify(DEMO_NOTICE)};</script>`;
-  if (content.includes('</head>')) return content.replace('</head>', script + '\n</head>');
-  return script + content;
+  let head = `<script>window.__USER__=${JSON.stringify(payload)};window.__DEMO__=${JSON.stringify(DEMO_NOTICE)};</script>`;
+  /* Google Search Console ownership check - set GOOGLE_SITE_VERIFICATION in
+     the environment (Render dashboard) with the value from the HTML-tag method. */
+  if (process.env.GOOGLE_SITE_VERIFICATION)
+    head = `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">\n` + head;
+  if (content.includes('</head>')) return content.replace('</head>', head + '\n</head>');
+  return head + content;
 }
 
 if (require.main === module && !process.env.VERCEL) server.listen(PORT, async () => {
