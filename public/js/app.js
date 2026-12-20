@@ -110,7 +110,7 @@ SDG.renderCompareBar = function () {
 const NAV_ITEMS = [
   ['/', 'Home'], ['/explore', 'Explore Solutions'], ['/compare', 'Compare'],
   ['/case-studies', 'Case Studies'], ['/map', 'India Map'], ['/add-solution', 'Add Solution'],
-  ['/higgsfield', 'Higgsfield AI'], ['/dashboard', 'Dashboard'], ['/about', 'About Us']
+  ['/dashboard', 'Dashboard'], ['/about', 'About Us']
 ];
 
 SDG.renderChrome = function () {
@@ -186,7 +186,6 @@ SDG.renderChrome = function () {
             <h6>Explore</h6>
             <a href="/explore">All solutions</a><a href="/map">India map</a>
             <a href="/case-studies">Case studies</a><a href="/compare">Compare</a>
-            <a href="/higgsfield">Higgsfield AI studio</a>
           </div>
           <div class="col-lg-2 col-md-6 col-6">
             <h6>Participate</h6>

@@ -38,9 +38,11 @@ implemented in other states instead of starting from scratch.
 
 ## 2. Requirements
 
-* **Node.js 22.5 or newer** (uses the built-in `node:sqlite` module)
+* **Node.js 22.13 or newer** (uses the built-in `node:sqlite` module)
   Check with `node --version`.
-* No `npm install` is needed — the project has **zero dependencies**.
+* Run `npm install` once — it installs `pg` (the PostgreSQL driver, used only
+  when a `DATABASE_URL` is configured) and the dev-only test tooling.
+  With no configuration the app runs on a local SQLite file and needs nothing else.
 
 ---
 
@@ -48,6 +50,7 @@ implemented in other states instead of starting from scratch.
 
 ```bash
 cd sdg-knowledge-hub
+npm install
 
 # start the server (first run automatically creates + seeds the database)
 node server.js
@@ -55,20 +58,49 @@ node server.js
 
 Then open **http://localhost:3000** in your browser.
 
-> Windows PowerShell note: if `npm` is blocked by execution policy, that does not matter —
-> just run `node server.js` directly.
+> Windows PowerShell note: if `npm` is blocked by execution policy, use
+> `npm.cmd install` / `npm.cmd run dev`, or just run `node server.js` directly.
 
 ### Optional commands
 
 ```bash
 npm start          # same as node server.js
+npm run dev        # auto-restart on file changes
 npm run seed       # re-seed the demo data (deletes nothing; only runs when the DB is empty)
+npm test           # API smoke suite: runs against SQLite AND PostgreSQL
 PORT=8080 node server.js   # run on another port
 ```
 
 ### Reset the demo data
 
 Delete `database/sdg_hub.db` and restart the server — the schema and sample records are recreated automatically.
+
+### Production database (Neon) — making data permanent
+
+Render's free plan has an **ephemeral disk**: the SQLite file — including every
+registered user — is wiped on each deploy or restart. For permanent data the app
+can run on **[Neon](https://neon.tech)** (free-tier PostgreSQL):
+
+1. Create a free account at <https://neon.tech>, create a project, and copy the
+   connection string. It looks like:
+   `postgresql://user:password@ep-xxx.aws.neon.tech/neondb?sslmode=require`
+2. Render dashboard → your service → **Environment** → add a variable
+   `DATABASE_URL` = that connection string → Save (the service redeploys).
+3. On the first request the app creates the schema in Neon and seeds the demo
+   data automatically. Registrations, submissions and comments now persist.
+
+The same switch works locally:
+
+```bash
+# macOS / Linux — embedded PostgreSQL, no account needed (used by npm test)
+DATABASE_URL=pglite:// node server.js
+
+# Windows PowerShell
+$env:DATABASE_URL="pglite://"; node server.js
+```
+
+> **Never commit a real `DATABASE_URL`** — it contains a database password.
+> Keep it in the Render dashboard (or an untracked local env file).
 
 ---
 

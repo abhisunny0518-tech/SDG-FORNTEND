@@ -8,4 +8,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Neon (PostgreSQL) connection string - set the value in the Render
+      # dashboard (Environment tab); it contains a password so it is never
+      # stored in this file. Without it the app falls back to the ephemeral
+      # SQLite file and data is lost on every deploy/restart.
+      - key: DATABASE_URL
+        sync: false
     healthCheckPath: /api/stats

@@ -6,7 +6,7 @@ const { hashPassword } = require('./db');
 
 const DEMO_NOTE = 'Demonstration data';
 
-function seed(db) {
+async function seed(db) {
   const now = new Date().toISOString();
 
   /* ------------------------------------------------------------- users */
@@ -16,10 +16,10 @@ function seed(db) {
     ['Vikram Singh', 'researcher@sdghub.in', 'User@1234', 'user', 'Uttar Pradesh', 'Centre for Sustainable Development Studies', 'General user / researcher account.']
   ];
   const insertUser = db.prepare('INSERT INTO users (name,email,password,salt,role,state,organisation,bio,created_at) VALUES (?,?,?,?,?,?,?,?,?)');
-  users.forEach(([name, email, pass, role, state, org, bio]) => {
+  for (const [name, email, pass, role, state, org, bio] of users) {
     const { salt, hash } = hashPassword(pass);
-    insertUser.run(name, email, hash, salt, role, state, org, bio, now);
-  });
+    await insertUser.run(name, email, hash, salt, role, state, org, bio, now);
+  }
 
   /* -------------------------------------------------------- solutions */
   // [title, state, district, dept, sdg, sector, year, duration, beneficiaries, cost, tags, image, outcomes, methodology, challenges, technologies, results, lessons, recommendations, status, featured]
@@ -409,15 +409,16 @@ function seed(db) {
      status,is_featured,tags,image,created_by,created_at,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
 
-  S.forEach((r, i) => {
+  for (let i = 0; i < S.length; i++) {
+    const r = S[i];
     const [title, state, district, dept, sdg, sector, year, dur, ben, cost, tags, image,
       outcomes, method, challenges, tech, results, lessons, recos, status, featured] = r;
     const description = `${title} is a demonstration SDG solution record from ${state}, implemented by the ${dept}. It is catalogued under SDG ${sdg} (${sector}) as part of the SDG Knowledge Hub sample dataset.`;
-    ins.run(title, description, state, district, dept, sdg, sector, year, dur, ben,
+    await ins.run(title, description, state, district, dept, sdg, sector, year, dur, ben,
       challenges, method, tech, cost, outcomes, results, lessons, recos,
       status, featured, tags, image ? '/img/' + image.replace(/\.jpg$/, '.svg') : null,
       (i % 2) + 1, now, now);
-  });
+  }
 
   /* ------------------------------------------------------ case studies */
   const CS = [
@@ -434,9 +435,9 @@ function seed(db) {
     (solution_id,slug,title,overview,problem,objectives,location,steps,resources,cost,tech,challenges,impact,lessons,recommendations,status,created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
 
-  CS.forEach(([sid, slug, title]) => {
-    const sol = db.prepare('SELECT * FROM solutions WHERE id=?').get(sid);
-    if (!sol) return;
+  for (const [sid, slug, title] of CS) {
+    const sol = await db.prepare('SELECT * FROM solutions WHERE id=?').get(sid);
+    if (!sol) continue;
     const overview = `This case study documents "${sol.title}", a ${sol.sector} intervention implemented in ${sol.district}, ${sol.state} by the ${sol.department}. The initiative supports SDG ${sol.sdg_goal} and is catalogued in the SDG Knowledge Hub as demonstration content.`;
     const problem = `Before the intervention, ${sol.state} faced persistent gaps in ${sol.sector.toLowerCase()} service delivery. ${sol.challenges}`;
     const objectives = `The programme was designed to: (1) close the documented service gap in ${sol.district}; (2) create a repeatable delivery model that other districts of ${sol.state} can adopt; (3) produce measurable outcomes that can be tracked annually against SDG ${sol.sdg_goal} indicators; and (4) build community ownership so that benefits survive beyond the project period.`;
@@ -449,23 +450,24 @@ function seed(db) {
     const impact = `${sol.outcomes} Measured results: ${sol.results}`;
     const lessons = sol.lessons;
     const recommendations = sol.recommendations;
-    csIns.run(sid, slug, title, overview, problem, objectives, location, steps, resources, cost, tech, challenges, impact, lessons, recommendations, 'published', now);
-  });
+    await csIns.run(sid, slug, title, overview, problem, objectives, location, steps, resources, cost, tech, challenges, impact, lessons, recommendations, 'published', now);
+  }
 
   /* ---------------------------------------------------------- comments */
   const cIns = db.prepare('INSERT INTO comments (solution_id,user_id,name,body,created_at) VALUES (?,?,?,?,?)');
-  cIns.run(1, 3, 'Vikram Singh', 'Excellent documentation of the village committee model. Would love to see the maintenance cost per connection.', now);
-  cIns.run(1, 2, 'Ananya Rao', 'We are adapting this approach for our spring-fed villages in Karnataka. The catchment protection point is often missed.', now);
-  cIns.run(5, 3, 'Vikram Singh', 'The shelter-first strategy is a lesson many coastal states should replicate before investing in better forecasts.', now);
-  cIns.run(14, 2, 'Ananya Rao', 'Combining the stipend with a named mentor teacher is a detail worth scaling.', now);
-  cIns.run(32, 3, 'Vikram Singh', 'Community investment funds seem to be the key difference versus individual loan models.', now);
+  await cIns.run(1, 3, 'Vikram Singh', 'Excellent documentation of the village committee model. Would love to see the maintenance cost per connection.', now);
+  await cIns.run(1, 2, 'Ananya Rao', 'We are adapting this approach for our spring-fed villages in Karnataka. The catchment protection point is often missed.', now);
+  await cIns.run(5, 3, 'Vikram Singh', 'The shelter-first strategy is a lesson many coastal states should replicate before investing in better forecasts.', now);
+  await cIns.run(14, 2, 'Ananya Rao', 'Combining the stipend with a named mentor teacher is a detail worth scaling.', now);
+  await cIns.run(32, 3, 'Vikram Singh', 'Community investment funds seem to be the key difference versus individual loan models.', now);
 
   /* ---------------------------------------------------- view / feature */
-  db.prepare('UPDATE solutions SET views = ? WHERE id = 1').run(412);
-  db.prepare('UPDATE solutions SET views = ? WHERE id = 5').run(388);
-  db.prepare('UPDATE solutions SET views = ? WHERE id = 14').run(356);
+  await db.prepare('UPDATE solutions SET views = ? WHERE id = 1').run(412);
+  await db.prepare('UPDATE solutions SET views = ? WHERE id = 5').run(388);
+  await db.prepare('UPDATE solutions SET views = ? WHERE id = 14').run(356);
 
-  console.log(`  ✓ Seeded ${db.prepare('SELECT COUNT(*) c FROM solutions').get().c} solutions, ${CS.length} case studies, ${users.length} users.`);
+  const seeded = (await db.prepare('SELECT COUNT(*) c FROM solutions').get()).c;
+  console.log(`  ✓ Seeded ${seeded} solutions, ${CS.length} case studies, ${users.length} users.`);
 }
 
 module.exports = seed;

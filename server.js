@@ -10,7 +10,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { URL } = require('url');
 
-const { db, hashPassword, verifyPassword, publicUser, seedIfEmpty, DB_PATH } = require('./server/db');
+const { db, hashPassword, verifyPassword, publicUser, seedIfEmpty, DB_LABEL } = require('./server/db');
 const { STATES, SDGS, SECTORS, STATUSES } = require('./server/constants');
 
 const PORT = process.env.PORT || 3000;
@@ -22,8 +22,11 @@ const ON_VERCEL = !!process.env.VERCEL;
 const UPLOADS = ON_VERCEL ? path.join(os.tmpdir(), 'sdg-uploads') : path.join(PUBLIC, 'uploads');
 const DEMO_NOTICE = 'Demonstration data — sample records created for this project; not official government statistics.';
 
-/* ------------------------------------------------------------- bootstrap */
-const wasSeeded = seedIfEmpty();
+/* ------------------------------------------------------------- bootstrap
+   Boot is async (PostgreSQL/Neon connects and creates its schema on first
+   use); every request awaits it before touching the database. */
+const boot = seedIfEmpty();
+boot.catch(err => console.error('[db] boot failed:', (err && err.message) || err));
 if (!fs.existsSync(UPLOADS)) fs.mkdirSync(UPLOADS, { recursive: true });
 
 /* ---------------------------------------------------------- small utils */
@@ -74,28 +77,28 @@ function parseCookies(req) {
   });
   return out;
 }
-function createSession(res, userId) {
+async function createSession(res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const expires = Date.now() + 7 * 24 * 3600 * 1000;
-  db.prepare('INSERT INTO sessions (token,user_id,expires_at) VALUES (?,?,?)').run(token, userId, expires);
+  await await db.prepare('INSERT INTO sessions (token,user_id,expires_at) VALUES (?,?,?)').run(token, userId, expires);
   res.setHeader('Set-Cookie', `sdg_session=${token}; HttpOnly; Path=/; Max-Age=${7 * 24 * 3600}; SameSite=Lax`);
 }
-function currentUser(req) {
+async function currentUser(req) {
   const token = parseCookies(req).sdg_session;
   if (!token) return null;
-  const row = db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
+  const row = await await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
                          WHERE s.token=? AND s.expires_at > ?`).get(token, Date.now());
   return row || null;
 }
-function destroySession(req, res) {
+async function destroySession(req, res) {
   const token = parseCookies(req).sdg_session;
-  if (token) db.prepare('DELETE FROM sessions WHERE token=?').run(token);
+  if (token) await await db.prepare('DELETE FROM sessions WHERE token=?').run(token);
   res.setHeader('Set-Cookie', 'sdg_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
 }
 
 /* --------------------------------------------------------- auth helpers */
-function requireAuth(req, res, roles) {
-  const u = currentUser(req);
+async function requireAuth(req, res, roles) {
+  const u = await currentUser(req);
   if (!u) { json(res, { error: 'Authentication required' }, 401); return null; }
   if (roles && !roles.includes(u.role)) { json(res, { error: 'Insufficient permissions' }, 403); return null; }
   return u;
@@ -155,46 +158,46 @@ on('GET', '/api/meta', (ctx) => {
 });
 
 /* ---- stats (homepage + dashboard) ---- */
-on('GET', '/api/stats', (ctx) => {
-  const published = db.prepare(`SELECT COUNT(*) c FROM solutions WHERE status IN ('approved','published')`).get().c;
-  const total = db.prepare('SELECT COUNT(*) c FROM solutions').get().c;
-  const states = db.prepare(`SELECT COUNT(DISTINCT state) c FROM solutions WHERE status IN ('approved','published')`).get().c;
-  const goals = db.prepare(`SELECT COUNT(DISTINCT sdg_goal) c FROM solutions WHERE status IN ('approved','published')`).get().c;
-  const cs = db.prepare(`SELECT COUNT(*) c FROM case_studies WHERE status='published'`).get().c;
-  const ben = db.prepare(`SELECT COALESCE(SUM(target_beneficiaries),0) c FROM solutions WHERE status IN ('approved','published')`).get().c;
-  const cost = db.prepare(`SELECT COALESCE(SUM(project_cost),0) c FROM solutions WHERE status IN ('approved','published')`).get().c;
+on('GET', '/api/stats', async (ctx) => {
+  const published = (await db.prepare(`SELECT COUNT(*) c FROM solutions WHERE status IN ('approved','published')`).get()).c;
+  const total = (await db.prepare('SELECT COUNT(*) c FROM solutions').get()).c;
+  const states = (await db.prepare(`SELECT COUNT(DISTINCT state) c FROM solutions WHERE status IN ('approved','published')`).get()).c;
+  const goals = (await db.prepare(`SELECT COUNT(DISTINCT sdg_goal) c FROM solutions WHERE status IN ('approved','published')`).get()).c;
+  const cs = (await db.prepare(`SELECT COUNT(*) c FROM case_studies WHERE status='published'`).get()).c;
+  const ben = (await db.prepare(`SELECT COALESCE(SUM(target_beneficiaries),0) c FROM solutions WHERE status IN ('approved','published')`).get()).c;
+  const cost = (await db.prepare(`SELECT COALESCE(SUM(project_cost),0) c FROM solutions WHERE status IN ('approved','published')`).get()).c;
   json(ctx.res, { published, total, states, goals, caseStudies: cs, beneficiaries: ben, totalCost: cost, demoNotice: DEMO_NOTICE });
 });
 
 /* ---- dashboard analytics ---- */
-on('GET', '/api/dashboard', (ctx) => {
-  const byState = db.prepare(`SELECT state, COUNT(*) value, COALESCE(SUM(target_beneficiaries),0) beneficiaries,
+on('GET', '/api/dashboard', async (ctx) => {
+  const byState = await db.prepare(`SELECT state, COUNT(*) value, COALESCE(SUM(target_beneficiaries),0) beneficiaries,
       COALESCE(SUM(project_cost),0) cost FROM solutions WHERE status IN ('approved','published')
       GROUP BY state ORDER BY value DESC`).all();
-  const bySdg = db.prepare(`SELECT sdg_goal label, COUNT(*) value FROM solutions
+  const bySdg = await db.prepare(`SELECT sdg_goal label, COUNT(*) value FROM solutions
       WHERE status IN ('approved','published') GROUP BY sdg_goal ORDER BY sdg_goal`).all();
-  const bySector = db.prepare(`SELECT sector label, COUNT(*) value FROM solutions
+  const bySector = await db.prepare(`SELECT sector label, COUNT(*) value FROM solutions
       WHERE status IN ('approved','published') GROUP BY sector ORDER BY value DESC`).all();
-  const byYear = db.prepare(`SELECT implementation_year label, COUNT(*) value, COALESCE(SUM(target_beneficiaries),0) beneficiaries
+  const byYear = await db.prepare(`SELECT implementation_year label, COUNT(*) value, COALESCE(SUM(target_beneficiaries),0) beneficiaries
       FROM solutions WHERE status IN ('approved','published') AND implementation_year IS NOT NULL
       GROUP BY implementation_year ORDER BY implementation_year`).all();
-  const costBands = db.prepare(`SELECT CASE
+  const costBands = await db.prepare(`SELECT CASE
       WHEN project_cost < 200000000 THEN 'Under ₹20 Cr'
       WHEN project_cost < 500000000 THEN '₹20-50 Cr'
       WHEN project_cost < 1000000000 THEN '₹50-100 Cr'
       ELSE 'Over ₹100 Cr' END label, COUNT(*) value
       FROM solutions WHERE status IN ('approved','published') GROUP BY label ORDER BY value DESC`).all();
-  const totals = db.prepare(`SELECT COUNT(*) solutions, COALESCE(SUM(target_beneficiaries),0) beneficiaries,
+  const totals = await db.prepare(`SELECT COUNT(*) solutions, COALESCE(SUM(target_beneficiaries),0) beneficiaries,
       COALESCE(SUM(project_cost),0) cost, COUNT(DISTINCT state) states, COUNT(DISTINCT sdg_goal) goals
       FROM solutions WHERE status IN ('approved','published')`).get();
-  const statusCounts = db.prepare('SELECT status label, COUNT(*) value FROM solutions GROUP BY status').all();
-  const recent = db.prepare(`SELECT id,title,state,sdg_goal,sector,implementation_year,status,created_at,views,target_beneficiaries,project_cost,image
+  const statusCounts = await db.prepare('SELECT status label, COUNT(*) value FROM solutions GROUP BY status').all();
+  const recent = await db.prepare(`SELECT id,title,state,sdg_goal,sector,implementation_year,status,created_at,views,target_beneficiaries,project_cost,image
       FROM solutions ORDER BY id DESC LIMIT 8`).all();
   json(ctx.res, { byState, bySdg, bySector, byYear, costBands, totals, statusCounts, recent, demoNotice: DEMO_NOTICE });
 });
 
 /* ---- solutions list / search / filter ---- */
-on('GET', '/api/solutions', (ctx) => {
+on('GET', '/api/solutions', async (ctx) => {
   const q = ctx.query;
   const where = []; const params = [];
   const isAdminish = ctx.user && (ctx.user.role === 'admin');
@@ -224,13 +227,13 @@ on('GET', '/api/solutions', (ctx) => {
   const sortMap = {
     newest: 's.id DESC', oldest: 's.id ASC', costHigh: 's.project_cost DESC',
     costLow: 's.project_cost ASC', beneficiaries: 's.target_beneficiaries DESC',
-    year: 's.implementation_year DESC', title: 's.title COLLATE NOCASE ASC', popular: 's.views DESC'
+    year: 's.implementation_year DESC', title: 'LOWER(s.title) ASC', popular: 's.views DESC'
   };
   const order = sortMap[q.sort] || 's.id DESC';
   const limit = Math.min(Math.max(parseInt(q.limit || 12, 10), 1), 100);
   const page = Math.max(parseInt(q.page || 1, 10), 1);
-  const total = db.prepare(`SELECT COUNT(*) c FROM solutions s ${clause}`).get(...params).c;
-  const rows = db.prepare(`SELECT s.id,s.title,s.description,s.state,s.district,s.department,s.sdg_goal,s.sector,
+  const total = (await db.prepare(`SELECT COUNT(*) c FROM solutions s ${clause}`).get(...params)).c;
+  const rows = await db.prepare(`SELECT s.id,s.title,s.description,s.state,s.district,s.department,s.sdg_goal,s.sector,
         s.implementation_year,s.implementation_duration,s.target_beneficiaries,s.project_cost,s.status,
         s.tags,s.image,s.views,s.is_featured,s.created_at,s.technologies,s.outcomes
         FROM solutions s ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`)
@@ -240,22 +243,22 @@ on('GET', '/api/solutions', (ctx) => {
 });
 
 /* ---- single solution ---- */
-on('GET', '/api/solutions/:id', (ctx) => {
+on('GET', '/api/solutions/:id', async (ctx) => {
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT * FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT * FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Solution not found' }, 404);
   const isOwner = ctx.user && (ctx.user.id === s.created_by);
   const isStaff = ctx.user && ['admin', 'contributor'].includes(ctx.user.role);
   if (!['approved', 'published'].includes(s.status) && !isOwner && !isStaff)
     return json(ctx.res, { error: 'Solution not found or not published' }, 404);
 
-  db.prepare('UPDATE solutions SET views = views + 1 WHERE id=?').run(id);
-  const docs = db.prepare('SELECT id,filename,kind,path FROM documents WHERE solution_id=?').all(id);
-  const comments = db.prepare('SELECT id,name,body,created_at FROM comments WHERE solution_id=? ORDER BY id DESC').all(id);
-  const cs = db.prepare('SELECT slug,title FROM case_studies WHERE solution_id=? AND status=?').get(id, 'published');
+  await db.prepare('UPDATE solutions SET views = views + 1 WHERE id=?').run(id);
+  const docs = await db.prepare('SELECT id,filename,kind,path FROM documents WHERE solution_id=?').all(id);
+  const comments = await db.prepare('SELECT id,name,body,created_at FROM comments WHERE solution_id=? ORDER BY id DESC').all(id);
+  const cs = await db.prepare('SELECT slug,title FROM case_studies WHERE solution_id=? AND status=?').get(id, 'published');
   const bookmarked = ctx.user
-    ? !!db.prepare('SELECT 1 FROM bookmarks WHERE user_id=? AND solution_id=?').get(ctx.user.id, id) : false;
-  const related = db.prepare(`SELECT id,title,state,sdg_goal,sector,image,project_cost,target_beneficiaries
+    ? !!await db.prepare('SELECT 1 FROM bookmarks WHERE user_id=? AND solution_id=?').get(ctx.user.id, id) : false;
+  const related = await db.prepare(`SELECT id,title,state,sdg_goal,sector,image,project_cost,target_beneficiaries
       FROM solutions WHERE id<>? AND status IN ('approved','published')
         AND (sdg_goal=? OR sector=? OR state=?) ORDER BY
         CASE WHEN sector=? THEN 0 WHEN sdg_goal=? THEN 1 ELSE 2 END, views DESC LIMIT 4`)
@@ -287,7 +290,7 @@ function validateSolution(d) {
 }
 
 on('POST', '/api/solutions', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
+  const user = await requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
   if (!user) return;
   const d = await readJson(ctx.req);
   const errors = validateSolution(d);
@@ -297,7 +300,7 @@ on('POST', '/api/solutions', async (ctx) => {
   const numeric = ['sdg_goal', 'implementation_year', 'target_beneficiaries', 'project_cost'];
   numeric.forEach((f, i) => { const idx = SOL_FIELDS.indexOf(f); values[idx] = values[idx] === null ? null : Number(values[idx]); });
 
-  const r = db.prepare(`INSERT INTO solutions (${SOL_FIELDS.join(',')},status,created_by,created_at,updated_at)
+  const r = await db.prepare(`INSERT INTO solutions (${SOL_FIELDS.join(',')},status,created_by,created_at,updated_at)
      VALUES (${SOL_FIELDS.map(() => '?').join(',')},?,?,datetime('now'),datetime('now'))`)
     .run(...values, user.role === 'admin' ? 'published' : 'pending', user.id);
   json(ctx.res, { id: r.lastInsertRowid, status: user.role === 'admin' ? 'published' : 'pending',
@@ -306,10 +309,10 @@ on('POST', '/api/solutions', async (ctx) => {
 
 /* ---- update ---- */
 on('PUT', '/api/solutions/:id', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
+  const user = await requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
   if (!user) return;
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT * FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT * FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
   if (user.role !== 'admin' && s.created_by !== user.id) return json(ctx.res, { error: 'You can only edit your own submissions' }, 403);
 
@@ -323,56 +326,56 @@ on('PUT', '/api/solutions/:id', async (ctx) => {
     if (v === undefined || v === '') return null;
     return ['sdg_goal', 'implementation_year', 'target_beneficiaries', 'project_cost'].includes(f) ? Number(v) : v;
   });
-  db.prepare(`UPDATE solutions SET ${sets}, updated_at=datetime('now') WHERE id=?`).run(...values, id);
+  await db.prepare(`UPDATE solutions SET ${sets}, updated_at=datetime('now') WHERE id=?`).run(...values, id);
   json(ctx.res, { message: 'Solution updated.', errors: {} });
 });
 
 /* ---- delete ---- */
-on('DELETE', '/api/solutions/:id', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']);
+on('DELETE', '/api/solutions/:id', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']);
   if (!user) return;
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT id,image FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT id,image FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
-  db.prepare('DELETE FROM documents WHERE solution_id=?').run(id);
-  db.prepare('DELETE FROM comments WHERE solution_id=?').run(id);
-  db.prepare('DELETE FROM bookmarks WHERE solution_id=?').run(id);
-  db.prepare('DELETE FROM case_studies WHERE solution_id=?').run(id);
-  db.prepare('DELETE FROM solutions WHERE id=?').run(id);
+  await db.prepare('DELETE FROM documents WHERE solution_id=?').run(id);
+  await db.prepare('DELETE FROM comments WHERE solution_id=?').run(id);
+  await db.prepare('DELETE FROM bookmarks WHERE solution_id=?').run(id);
+  await db.prepare('DELETE FROM case_studies WHERE solution_id=?').run(id);
+  await db.prepare('DELETE FROM solutions WHERE id=?').run(id);
   if (s.image) { const p = path.join(UPLOADS, path.basename(s.image)); if (fs.existsSync(p)) fs.unlinkSync(p); }
   json(ctx.res, { message: 'Solution deleted.' });
 });
 
 /* ---- moderation (admin) ---- */
-on('POST', '/api/solutions/:id/moderate', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']);
+on('POST', '/api/solutions/:id/moderate', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']);
   if (!user) return;
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT id,status FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT id,status FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
   const target = ctx.body.action;
   if (!['approved', 'published', 'rejected', 'pending'].includes(target))
     return json(ctx.res, { error: 'Invalid action' }, 400);
-  db.prepare('UPDATE solutions SET status=?, updated_at=datetime(\'now\') WHERE id=?').run(target, id);
+  await db.prepare('UPDATE solutions SET status=?, updated_at=datetime(\'now\') WHERE id=?').run(target, id);
   json(ctx.res, { message: `Solution marked as ${target}.`, status: target });
 });
 
-on('POST', '/api/solutions/:id/feature', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']);
+on('POST', '/api/solutions/:id/feature', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']);
   if (!user) return;
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT is_featured FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT is_featured FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
-  db.prepare('UPDATE solutions SET is_featured=? WHERE id=?').run(s.is_featured ? 0 : 1, id);
+  await db.prepare('UPDATE solutions SET is_featured=? WHERE id=?').run(s.is_featured ? 0 : 1, id);
   json(ctx.res, { message: 'Updated.', is_featured: s.is_featured ? 0 : 1 });
 });
 
 /* ---- upload files (images + documents) ---- */
 on('POST', '/api/solutions/:id/upload', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
+  const user = await requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
   if (!user) return;
   const id = Number(ctx.params.id);
-  const s = db.prepare('SELECT id,created_by,image FROM solutions WHERE id=?').get(id);
+  const s = await db.prepare('SELECT id,created_by,image FROM solutions WHERE id=?').get(id);
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
   if (user.role !== 'admin' && s.created_by !== user.id) return json(ctx.res, { error: 'Forbidden' }, 403);
 
@@ -390,9 +393,9 @@ on('POST', '/api/solutions/:id/upload', async (ctx) => {
     fs.writeFileSync(path.join(UPLOADS, name), f.data);
     const rel = '/uploads/' + name;
     if (isImage) {
-      db.prepare('UPDATE solutions SET image=? WHERE id=?').run(rel, id);
+      await db.prepare('UPDATE solutions SET image=? WHERE id=?').run(rel, id);
     } else {
-      db.prepare('INSERT INTO documents (solution_id,filename,path,kind) VALUES (?,?,?,?)')
+      await db.prepare('INSERT INTO documents (solution_id,filename,path,kind) VALUES (?,?,?,?)')
         .run(id, SAFE_NAME(f.filename), rel, 'document');
     }
     saved.push({ filename: f.filename, path: rel, image: isImage });
@@ -401,13 +404,13 @@ on('POST', '/api/solutions/:id/upload', async (ctx) => {
 });
 
 /* ---- delete a document ---- */
-on('DELETE', '/api/documents/:id', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
+on('DELETE', '/api/documents/:id', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin', 'contributor']);
   if (!user) return;
-  const d = db.prepare('SELECT d.*,s.created_by FROM documents d JOIN solutions s ON s.id=d.solution_id WHERE d.id=?').get(Number(ctx.params.id));
+  const d = await db.prepare('SELECT d.*,s.created_by FROM documents d JOIN solutions s ON s.id=d.solution_id WHERE d.id=?').get(Number(ctx.params.id));
   if (!d) return json(ctx.res, { error: 'Not found' }, 404);
   if (user.role !== 'admin' && d.created_by !== user.id) return json(ctx.res, { error: 'Forbidden' }, 403);
-  db.prepare('DELETE FROM documents WHERE id=?').run(d.id);
+  await db.prepare('DELETE FROM documents WHERE id=?').run(d.id);
   const p = path.join(UPLOADS, path.basename(d.path));
   if (fs.existsSync(p)) fs.unlinkSync(p);
   json(ctx.res, { message: 'Document removed.' });
@@ -418,68 +421,68 @@ on('POST', '/api/solutions/:id/comments', async (ctx) => {
   const d = await readJson(ctx.req);
   const body = String(d.body || '').trim();
   const id = Number(ctx.params.id);
-  if (!db.prepare('SELECT id FROM solutions WHERE id=?').get(id)) return json(ctx.res, { error: 'Not found' }, 404);
+  if (!await db.prepare('SELECT id FROM solutions WHERE id=?').get(id)) return json(ctx.res, { error: 'Not found' }, 404);
   if (body.length < 5) return json(ctx.res, { errors: { body: 'Comment must be at least 5 characters.' } }, 422);
   if (body.length > 1200) return json(ctx.res, { errors: { body: 'Comment is too long (max 1200 characters).' } }, 422);
   const name = (ctx.user && ctx.user.name) || String(d.name || '').trim() || 'Anonymous';
-  const r = db.prepare('INSERT INTO comments (solution_id,user_id,name,body) VALUES (?,?,?,?)')
+  const r = await db.prepare('INSERT INTO comments (solution_id,user_id,name,body) VALUES (?,?,?,?)')
     .run(id, ctx.user ? ctx.user.id : null, name.slice(0, 80), body);
   json(ctx.res, { id: r.lastInsertRowid, name, body, created_at: new Date().toISOString() }, 201);
 });
 
 /* ---- bookmarks ---- */
-on('GET', '/api/bookmarks', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res); if (!user) return;
-  const rows = db.prepare(`SELECT s.id,s.title,s.state,s.sdg_goal,s.sector,s.image,s.project_cost,s.target_beneficiaries
+on('GET', '/api/bookmarks', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res); if (!user) return;
+  const rows = await db.prepare(`SELECT s.id,s.title,s.state,s.sdg_goal,s.sector,s.image,s.project_cost,s.target_beneficiaries
     FROM bookmarks b JOIN solutions s ON s.id=b.solution_id WHERE b.user_id=? ORDER BY b.created_at DESC`).all(user.id);
   json(ctx.res, { items: rows });
 });
 on('POST', '/api/bookmarks', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res); if (!user) return;
+  const user = await requireAuth(ctx.req, ctx.res); if (!user) return;
   const d = await readJson(ctx.req);
   const id = Number(d.solution_id);
-  if (!db.prepare('SELECT id FROM solutions WHERE id=?').get(id)) return json(ctx.res, { error: 'Not found' }, 404);
-  const existing = db.prepare('SELECT 1 FROM bookmarks WHERE user_id=? AND solution_id=?').get(user.id, id);
+  if (!await db.prepare('SELECT id FROM solutions WHERE id=?').get(id)) return json(ctx.res, { error: 'Not found' }, 404);
+  const existing = await db.prepare('SELECT 1 FROM bookmarks WHERE user_id=? AND solution_id=?').get(user.id, id);
   if (existing) {
-    db.prepare('DELETE FROM bookmarks WHERE user_id=? AND solution_id=?').run(user.id, id);
+    await db.prepare('DELETE FROM bookmarks WHERE user_id=? AND solution_id=?').run(user.id, id);
     return json(ctx.res, { bookmarked: false, message: 'Removed from bookmarks.' });
   }
-  db.prepare('INSERT INTO bookmarks (user_id,solution_id) VALUES (?,?)').run(user.id, id);
+  await db.prepare('INSERT INTO bookmarks (user_id,solution_id) VALUES (?,?)').run(user.id, id);
   json(ctx.res, { bookmarked: true, message: 'Bookmarked.' }, 201);
 });
 
 /* ---- compare ---- */
-on('GET', '/api/compare', (ctx) => {
+on('GET', '/api/compare', async (ctx) => {
   const ids = String(ctx.query.ids || '').split(',').map(Number).filter(Boolean).slice(0, 6);
   if (ids.length < 2) return json(ctx.res, { error: 'Select at least two solutions to compare.' }, 400);
-  const rows = ids.map(id => db.prepare(`SELECT id,title,state,district,department,sdg_goal,sector,implementation_year,
+  const rows = (await Promise.all(ids.map(id => db.prepare(`SELECT id,title,state,district,department,sdg_goal,sector,implementation_year,
       implementation_duration,target_beneficiaries,project_cost,methodology,challenges,outcomes,results,
-      technologies,lessons,image,status FROM solutions WHERE id=? AND status IN ('approved','published')`).get(id)).filter(Boolean);
+      technologies,lessons,image,status FROM solutions WHERE id=? AND status IN ('approved','published')`).get(id)))).filter(Boolean);
   json(ctx.res, { items: rows, demoNotice: DEMO_NOTICE });
 });
 
 /* ---- case studies ---- */
-on('GET', '/api/case-studies', (ctx) => {
-  const rows = db.prepare(`SELECT c.id,c.slug,c.title,c.overview,c.impact,c.status,
+on('GET', '/api/case-studies', async (ctx) => {
+  const rows = await db.prepare(`SELECT c.id,c.slug,c.title,c.overview,c.impact,c.status,
       s.state,s.sdg_goal,s.sector,s.image,s.target_beneficiaries,s.project_cost,s.implementation_year
       FROM case_studies c JOIN solutions s ON s.id=c.solution_id
       WHERE c.status='published' ORDER BY c.id DESC`).all();
   json(ctx.res, { items: rows, demoNotice: DEMO_NOTICE });
 });
-on('GET', '/api/case-studies/:slug', (ctx) => {
-  const c = db.prepare(`SELECT c.*, s.state,s.district,s.department,s.sdg_goal,s.sector,s.image,
+on('GET', '/api/case-studies/:slug', async (ctx) => {
+  const c = await db.prepare(`SELECT c.*, s.state,s.district,s.department,s.sdg_goal,s.sector,s.image,
       s.target_beneficiaries,s.project_cost AS sol_cost,s.implementation_year,s.implementation_duration,
       s.tags,s.views FROM case_studies c JOIN solutions s ON s.id=c.solution_id WHERE c.slug=?`).get(ctx.params.slug);
   if (!c) return json(ctx.res, { error: 'Case study not found' }, 404);
-  const comments = db.prepare('SELECT id,name,body,created_at FROM comments WHERE solution_id=? ORDER BY id DESC').all(c.solution_id);
-  const related = db.prepare(`SELECT c.slug,c.title,s.state,s.sdg_goal,s.image FROM case_studies c
+  const comments = await db.prepare('SELECT id,name,body,created_at FROM comments WHERE solution_id=? ORDER BY id DESC').all(c.solution_id);
+  const related = await db.prepare(`SELECT c.slug,c.title,s.state,s.sdg_goal,s.image FROM case_studies c
       JOIN solutions s ON s.id=c.solution_id WHERE c.id<>? AND c.status='published'
         AND (s.sdg_goal=? OR s.state=? OR s.sector=?) LIMIT 3`).all(c.id, c.sdg_goal, c.state, c.sector);
   json(ctx.res, { ...c, comments, related, demoNotice: DEMO_NOTICE });
 });
 
 /* ---- CSV / Excel export ---- */
-on('GET', '/api/export/csv', (ctx) => {
+on('GET', '/api/export/csv', async (ctx) => {
   const q = ctx.query;
   const where = [`s.status IN ('approved','published')`]; const params = [];
   if (q.q) { where.push('(s.title LIKE ? OR s.tags LIKE ? OR s.state LIKE ? OR s.description LIKE ?)'); const l = `%${q.q}%`; params.push(l, l, l, l); }
@@ -490,7 +493,7 @@ on('GET', '/api/export/csv', (ctx) => {
   if (q.yearTo) { where.push('s.implementation_year<=?'); params.push(Number(q.yearTo)); }
   if (q.costMin) { where.push('s.project_cost>=?'); params.push(Number(q.costMin)); }
   if (q.costMax) { where.push('s.project_cost<=?'); params.push(Number(q.costMax)); }
-  const rows = db.prepare(`SELECT s.title,s.state,s.district,s.department,s.sdg_goal,s.sector,
+  const rows = await db.prepare(`SELECT s.title,s.state,s.district,s.department,s.sdg_goal,s.sector,
       s.implementation_year,s.implementation_duration,s.target_beneficiaries,s.project_cost,
       s.outcomes,s.tags,s.status FROM solutions s WHERE ${where.join(' AND ')} ORDER BY s.id DESC`).all(...params);
   const head = ['Solution Title', 'State', 'District', 'Department/Organisation', 'SDG Goal', 'Sector',
@@ -512,8 +515,8 @@ function res200Csv(res, csv, name) {
 }
 
 /* ---- PDF export (solution brief) ---- */
-on('GET', '/api/solutions/:id/pdf', (ctx) => {
-  const s = db.prepare('SELECT * FROM solutions WHERE id=?').get(Number(ctx.params.id));
+on('GET', '/api/solutions/:id/pdf', async (ctx) => {
+  const s = await db.prepare('SELECT * FROM solutions WHERE id=?').get(Number(ctx.params.id));
   if (!s) return json(ctx.res, { error: 'Not found' }, 404);
   const pdf = buildPdf(s);
   ctx.res.writeHead(200, {
@@ -623,14 +626,14 @@ on('POST', '/api/auth/register', async (ctx) => {
   if (password.length < 8) errors.password = 'Password must be at least 8 characters.';
   if (password !== String(d.confirm || '')) errors.confirm = 'Passwords do not match.';
   let role = ['user', 'contributor'].includes(d.role) ? d.role : 'user';
-  if (db.prepare('SELECT id FROM users WHERE email=?').get(email)) errors.email = 'An account with this email already exists.';
+  if (await db.prepare('SELECT id FROM users WHERE email=?').get(email)) errors.email = 'An account with this email already exists.';
   if (Object.keys(errors).length) return json(ctx.res, { errors }, 422);
 
   const { salt, hash } = hashPassword(password);
-  const r = db.prepare('INSERT INTO users (name,email,password,salt,role,state,organisation) VALUES (?,?,?,?,?,?,?)')
+  const r = await db.prepare('INSERT INTO users (name,email,password,salt,role,state,organisation) VALUES (?,?,?,?,?,?,?)')
     .run(name, email, hash, salt, role, String(d.state || ''), String(d.organisation || ''));
-  createSession(ctx.res, r.lastInsertRowid);
-  const u = db.prepare('SELECT * FROM users WHERE id=?').get(r.lastInsertRowid);
+  await createSession(ctx.res, r.lastInsertRowid);
+  const u = await db.prepare('SELECT * FROM users WHERE id=?').get(r.lastInsertRowid);
   json(ctx.res, { user: publicUser(u), message: 'Account created successfully.' }, 201);
 });
 
@@ -638,15 +641,15 @@ on('POST', '/api/auth/login', async (ctx) => {
   const d = await readJson(ctx.req);
   const email = String(d.email || '').trim().toLowerCase();
   const password = String(d.password || '');
-  const u = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+  const u = await db.prepare('SELECT * FROM users WHERE email=?').get(email);
   if (!u || !verifyPassword(password, u.password)) {
     return json(ctx.res, { errors: { email: 'Invalid email or password.' } }, 401);
   }
-  createSession(ctx.res, u.id);
+  await createSession(ctx.res, u.id);
   json(ctx.res, { user: publicUser(u), message: `Welcome back, ${u.name.split(' ')[0]}!` });
 });
 
-on('POST', '/api/auth/logout', (ctx) => { destroySession(ctx.req, ctx.res); json(ctx.res, { message: 'Logged out.' }); });
+on('POST', '/api/auth/logout', async (ctx) => { await destroySession(ctx.req, ctx.res); json(ctx.res, { message: 'Logged out.' }); });
 
 /* ---- password reset -------------------------------------------------- */
 on('POST', '/api/auth/forgot', async (ctx) => {
@@ -655,20 +658,20 @@ on('POST', '/api/auth/forgot', async (ctx) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
     return json(ctx.res, { errors: { email: 'Enter a valid email address.' } }, 422);
 
-  const u = db.prepare('SELECT id,name,email FROM users WHERE email=?').get(email);
+  const u = await db.prepare('SELECT id,name,email FROM users WHERE email=?').get(email);
   // Always answer the same way so the endpoint cannot be used to probe which emails exist.
   const generic = { message: 'If an account exists for that address, a password reset link has been issued. It is valid for 30 minutes.' };
   if (!u) return json(ctx.res, generic);
 
   // Rate limit: reuse an unexpired token instead of minting a new one every request.
-  const active = db.prepare(`SELECT token FROM password_resets
-      WHERE user_id=? AND used=0 AND expires_at > ? ORDER BY rowid DESC LIMIT 1`)
+  const active = await db.prepare(`SELECT token FROM password_resets
+      WHERE user_id=? AND used=0 AND expires_at > ? ORDER BY created_at DESC LIMIT 1`)
     .get(u.id, Date.now());
   if (active) return json(ctx.res, { ...generic, demoLink: `/reset-password?token=${active.token}` });
 
   const token = crypto.randomBytes(32).toString('hex');
   const expires = Date.now() + 30 * 60 * 1000;
-  db.prepare('INSERT INTO password_resets (token,user_id,expires_at) VALUES (?,?,?)').run(token, u.id, expires);
+  await db.prepare('INSERT INTO password_resets (token,user_id,expires_at) VALUES (?,?,?)').run(token, u.id, expires);
 
   // No SMTP server in this demonstration build, so the link is returned to the caller
   // and written to the server console instead of being emailed.
@@ -683,7 +686,7 @@ on('POST', '/api/auth/reset', async (ctx) => {
   const confirm = String(d.confirm || '');
   const errors = {};
 
-  const row = db.prepare('SELECT * FROM password_resets WHERE token=?').get(token);
+  const row = await db.prepare('SELECT * FROM password_resets WHERE token=?').get(token);
   if (!row || row.used || row.expires_at < Date.now())
     errors.token = 'This reset link is invalid or has expired. Please request a new one.';
   if (password.length < 8) errors.password = 'Password must be at least 8 characters.';
@@ -691,16 +694,16 @@ on('POST', '/api/auth/reset', async (ctx) => {
   if (Object.keys(errors).length) return json(ctx.res, { errors }, 422);
 
   const { salt, hash } = hashPassword(password);
-  db.prepare('UPDATE users SET password=?, salt=? WHERE id=?').run(hash, salt, row.user_id);
-  db.prepare('UPDATE password_resets SET used=1 WHERE token=?').run(token);
+  await db.prepare('UPDATE users SET password=?, salt=? WHERE id=?').run(hash, salt, row.user_id);
+  await db.prepare('UPDATE password_resets SET used=1 WHERE token=?').run(token);
   // Any other session for this account is invalidated for safety.
-  db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id);
+  await db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id);
   return json(ctx.res, { message: 'Your password has been reset. You can now log in with the new password.' });
 });
 
 /* Validate a reset token so the page can show the form or an expiry message */
-on('GET', '/api/auth/reset/:token', (ctx) => {
-  const row = db.prepare(`SELECT r.token,r.expires_at,r.used,u.email FROM password_resets r
+on('GET', '/api/auth/reset/:token', async (ctx) => {
+  const row = await db.prepare(`SELECT r.token,r.expires_at,r.used,u.email FROM password_resets r
       JOIN users u ON u.id=r.user_id WHERE r.token=?`).get(ctx.params.token);
   if (!row) return json(ctx.res, { valid: false, error: 'This reset link is invalid or has already been used.' });
   if (row.used) return json(ctx.res, { valid: false, error: 'This reset link has already been used. Please request a new one.' });
@@ -713,7 +716,7 @@ on('GET', '/api/auth/me', (ctx) => {
 });
 
 on('PUT', '/api/auth/profile', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res); if (!user) return;
+  const user = await requireAuth(ctx.req, ctx.res); if (!user) return;
   const d = await readJson(ctx.req);
   const errors = {};
   const name = String(d.name || '').trim();
@@ -723,43 +726,43 @@ on('PUT', '/api/auth/profile', async (ctx) => {
     else if (String(d.password) !== String(d.confirm || '')) errors.confirm = 'Passwords do not match.';
   }
   if (Object.keys(errors).length) return json(ctx.res, { errors }, 422);
-  db.prepare('UPDATE users SET name=?, state=?, organisation=?, bio=? WHERE id=?')
+  await db.prepare('UPDATE users SET name=?, state=?, organisation=?, bio=? WHERE id=?')
     .run(name, String(d.state || ''), String(d.organisation || ''), String(d.bio || '').slice(0, 500), user.id);
   if (d.password) {
     const { salt, hash } = hashPassword(String(d.password));
-    db.prepare('UPDATE users SET password=?, salt=? WHERE id=?').run(hash, salt, user.id);
+    await db.prepare('UPDATE users SET password=?, salt=? WHERE id=?').run(hash, salt, user.id);
   }
-  const u = db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
+  const u = await db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
   json(ctx.res, { user: publicUser(u), message: 'Profile updated.' });
 });
 
 /* ---- admin: submissions queue + users ---- */
-on('GET', '/api/admin/queue', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
-  const rows = db.prepare(`SELECT id,title,state,sdg_goal,sector,status,created_at,implementation_year,
+on('GET', '/api/admin/queue', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
+  const rows = await db.prepare(`SELECT id,title,state,sdg_goal,sector,status,created_at,implementation_year,
       target_beneficiaries,project_cost,department,created_by FROM solutions ORDER BY
       CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 3 ELSE 2 END, id DESC`).all();
   json(ctx.res, { items: rows });
 });
-on('GET', '/api/admin/users', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
-  const rows = db.prepare(`SELECT u.id,u.name,u.email,u.role,u.state,u.organisation,u.created_at,
+on('GET', '/api/admin/users', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
+  const rows = await db.prepare(`SELECT u.id,u.name,u.email,u.role,u.state,u.organisation,u.created_at,
       (SELECT COUNT(*) FROM solutions s WHERE s.created_by=u.id) submissions,
       (SELECT COUNT(*) FROM comments c WHERE c.user_id=u.id) comments FROM users u ORDER BY u.id`).all();
   json(ctx.res, { items: rows });
 });
 on('POST', '/api/admin/users/:id/role', async (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
+  const user = await requireAuth(ctx.req, ctx.res, ['admin']); if (!user) return;
   const d = await readJson(ctx.req);
   if (!['admin', 'contributor', 'user'].includes(d.role)) return json(ctx.res, { error: 'Invalid role' }, 400);
-  db.prepare('UPDATE users SET role=? WHERE id=?').run(d.role, Number(ctx.params.id));
+  await db.prepare('UPDATE users SET role=? WHERE id=?').run(d.role, Number(ctx.params.id));
   json(ctx.res, { message: 'Role updated.' });
 });
 
 /* ---- my submissions ---- */
-on('GET', '/api/my/solutions', (ctx) => {
-  const user = requireAuth(ctx.req, ctx.res); if (!user) return;
-  const rows = db.prepare(`SELECT id,title,state,sdg_goal,sector,status,created_at,views,project_cost,image
+on('GET', '/api/my/solutions', async (ctx) => {
+  const user = await requireAuth(ctx.req, ctx.res); if (!user) return;
+  const rows = await db.prepare(`SELECT id,title,state,sdg_goal,sector,status,created_at,views,project_cost,image
       FROM solutions WHERE created_by=? ORDER BY id DESC`).all(user.id);
   json(ctx.res, { items: rows });
 });
@@ -771,17 +774,17 @@ const PAGES = {
   '/case-studies': 'case-studies.html', '/add-solution': 'add-solution.html',
   '/about': 'about.html', '/login': 'login.html', '/register': 'register.html',
   '/dashboard': 'dashboard.html', '/admin': 'admin.html', '/profile': 'profile.html',
-  '/map': 'map.html', '/forgot-password': 'forgot-password.html', '/reset-password': 'reset-password.html',
-  '/higgsfield': 'higgsfield.html'
+  '/map': 'map.html', '/forgot-password': 'forgot-password.html', '/reset-password': 'reset-password.html'
 };
 
 /* ------------------------------------------------------------- dispatch */
 const handler = async (req, res) => {
   try {
+    await boot;
     const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = decodeURIComponent(u.pathname);
     const query = Object.fromEntries(u.searchParams.entries());
-    const ctx = { req, res, query, params: {}, user: currentUser(req), body: null };
+    const ctx = { req, res, query, params: {}, user: await currentUser(req), body: null };
 
     // API routes
     if (pathname.startsWith('/api/')) {
@@ -864,11 +867,12 @@ function injectUser(content, user) {
   return script + content;
 }
 
-if (require.main === module && !process.env.VERCEL) server.listen(PORT, () => {
+if (require.main === module && !process.env.VERCEL) server.listen(PORT, async () => {
+  const wasSeeded = await boot.catch(() => false);
   console.log('\n  ╔══════════════════════════════════════════════════════════╗');
   console.log('  ║  SDG Knowledge Hub - India                              ║');
   console.log(`  ║  Running on http://localhost:${PORT}                       ║`);
-  console.log('  ║  Database: ' + path.relative(ROOT, DB_PATH).padEnd(47) + '║');
+  console.log('  ║  Database: ' + String(DB_LABEL).padEnd(47) + '║');
   console.log('  ╚══════════════════════════════════════════════════════════╝');
   if (wasSeeded) console.log('  ✓ First run: database seeded with demonstration data.\n');
   console.log('  Demo logins  ->  admin@sdghub.in / Admin@123 (administrator)');
