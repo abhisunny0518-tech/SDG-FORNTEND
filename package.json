@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node server/seed.js",
-    "test": "node test/smoke.js sqlite && node test/smoke.js pglite"
+    "test": "node test/smoke.js sqlite && node test/smoke.js pglite",
+    "test:neon": "node test/smoke.js neon"
   },
   "license": "MIT",
   "engines": {

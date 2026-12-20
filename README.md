@@ -67,7 +67,9 @@ Then open **http://localhost:3000** in your browser.
 npm start          # same as node server.js
 npm run dev        # auto-restart on file changes
 npm run seed       # re-seed the demo data (deletes nothing; only runs when the DB is empty)
-npm test           # API smoke suite: runs against SQLite AND PostgreSQL
+npm test           # API smoke suite: runs against SQLite AND PostgreSQL (51 checks each)
+DATABASE_URL=postgresql://... npm run test:neon   # same suite against the real Neon DB
+                       # (cleans up its own test user afterwards)
 PORT=8080 node server.js   # run on another port
 ```
 

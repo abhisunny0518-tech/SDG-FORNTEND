@@ -9,7 +9,7 @@ const os = require('os');
 
 const MODE = process.argv[2] || 'sqlite';
 const PROJECT = path.resolve(__dirname, '..');
-const PORT = MODE === 'pglite' ? 3112 : 3111;
+const PORT = MODE === 'pglite' ? 3112 : MODE === 'neon' ? 3113 : 3111;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TMP_DB = path.join(os.tmpdir(), `sdg_smoke_${MODE}.db`);
 
@@ -468,11 +468,20 @@ async function main() {
   console.log(`\n=== SDG smoke test [${MODE}] on port ${PORT} ===`);
   if (MODE === 'sqlite') { try { fs.unlinkSync(TMP_DB); } catch {} }
   const env = { ...process.env, PORT: String(PORT) };
+  let extraArgs = [];
   if (MODE === 'pglite') env.DATABASE_URL = 'pglite://';
-  else { delete env.DATABASE_URL; env.SDG_DB_PATH = TMP_DB; }
+  else if (MODE === 'neon') {
+    if (!/^postgres(ql)?:\/\//.test(env.DATABASE_URL || '')) {
+      console.log('NEON mode needs DATABASE_URL=postgresql://... in the environment');
+      process.exit(2);
+    }
+    /* some local resolvers refuse *.aws.neon.tech - preload a shim that
+       resolves those names via 8.8.8.8 */
+    extraArgs = ['-r', path.join(__dirname, 'dns_neon_shim.js')];
+  } else { delete env.DATABASE_URL; env.SDG_DB_PATH = TMP_DB; }
   env.GOOGLE_SITE_VERIFICATION = 'smoke-verify-token-123';
 
-  const child = spawn(process.execPath, ['server.js'], { cwd: PROJECT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [...extraArgs, 'server.js'], { cwd: PROJECT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', d => { log += d; });
   child.stderr.on('data', d => { log += d; });
@@ -485,6 +494,28 @@ async function main() {
     crashed = e;
   } finally {
     try { child.kill(); } catch {}
+  }
+
+  /* neon runs against the shared persistent DB - remove the rows this suite
+     created (test user + their sessions) so repeated runs leave no residue */
+  if (MODE === 'neon' && !crashed) {
+    try {
+      require(path.join(__dirname, 'dns_neon_shim.js')); // local DNS workaround
+      const dbMod = require(path.join(PROJECT, 'server', 'db'));
+      await dbMod.seedIfEmpty();
+      const smokeUsers = await dbMod.db
+        .prepare("SELECT id FROM users WHERE email LIKE 'smoke.%@example.com'")
+        .all();
+      for (const u of smokeUsers) {
+        await dbMod.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
+        await dbMod.db.prepare('DELETE FROM bookmarks WHERE user_id=?').run(u.id);
+        await dbMod.db.prepare('DELETE FROM comments WHERE user_id=?').run(u.id);
+        await dbMod.db.prepare('DELETE FROM users WHERE id=?').run(u.id);
+      }
+      console.log(`  cleanup: removed ${smokeUsers.length} test user(s) + sessions`);
+    } catch (e) {
+      console.log('  cleanup warning: ' + e.message);
+    }
   }
 
   console.log(`\n=== RESULT [${MODE}]: ${pass} passed, ${fails.length} failed ===`);
