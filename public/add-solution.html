@@ -80,7 +80,7 @@
             </div>
             <div class="col-md-4">
               <label class="form-label" for="f-year">Implementation year *</label>
-              <input class="form-control" id="f-year" type="number" min="1950" max="2030" placeholder="2022">
+              <input class="form-control" id="f-year" type="text" inputmode="numeric" maxlength="4" placeholder="2022">
               <div class="invalid-feedback" data-for="implementation_year"></div>
             </div>
             <div class="col-md-4">
@@ -89,12 +89,12 @@
             </div>
             <div class="col-md-4">
               <label class="form-label" for="f-benef">Target beneficiaries</label>
-              <input class="form-control" id="f-benef" type="number" min="0" placeholder="250000">
+              <input class="form-control" id="f-benef" type="text" inputmode="numeric" placeholder="250000 or 2,50,000">
               <div class="invalid-feedback" data-for="target_beneficiaries"></div>
             </div>
             <div class="col-md-6">
               <label class="form-label" for="f-cost">Project cost (₹)</label>
-              <input class="form-control" id="f-cost" type="number" min="0" placeholder="150000000">
+              <input class="form-control" id="f-cost" type="text" inputmode="numeric" placeholder="150000000 or 1,50,00,000">
               <div class="invalid-feedback" data-for="project_cost"></div>
             </div>
             <div class="col-md-6">
@@ -196,7 +196,6 @@ let createdId = null;
   SDG.states.forEach(s => document.getElementById('f-state').add(new Option(s, s)));
   SDG.sdgs.forEach(g => document.getElementById('f-sdg').add(new Option(`SDG ${g.id}: ${g.name}`, g.id)));
   SDG.sectors.forEach(s => document.getElementById('f-sector').add(new Option(s, s)));
-  document.getElementById('f-year').max = new Date().getFullYear();
 
   document.getElementById('f-image').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
@@ -209,6 +208,8 @@ let createdId = null;
 })();
 
 function field(id) { return document.getElementById(id).value.trim(); }
+/* text inputs: allow "1,50,00,000" style typing - strip separators before sending */
+function numField(id) { return field(id).replace(/[,\s]/g, ''); }
 function showErrors(errors) {
   document.querySelectorAll('.invalid-feedback').forEach(e => { e.textContent = ''; e.style.display = 'none'; });
   document.querySelectorAll('.is-invalid').forEach(e => e.classList.remove('is-invalid'));
@@ -238,9 +239,9 @@ async function submitForm(e) {
   const payload = {
     title: field('f-title'), description: field('f-description'), state: field('f-state'),
     district: field('f-district'), department: field('f-department'),
-    sdg_goal: field('f-sdg'), sector: field('f-sector'), implementation_year: field('f-year'),
-    implementation_duration: field('f-duration'), target_beneficiaries: field('f-benef') || 0,
-    project_cost: field('f-cost') || 0, tags: field('f-tags'), challenges: field('f-challenges'),
+    sdg_goal: field('f-sdg'), sector: field('f-sector'), implementation_year: numField('f-year'),
+    implementation_duration: field('f-duration'), target_beneficiaries: numField('f-benef') || 0,
+    project_cost: numField('f-cost') || 0, tags: field('f-tags'), challenges: field('f-challenges'),
     methodology: field('f-methodology'), technologies: field('f-tech'),
     outcomes: field('f-outcomes'), results: field('f-results'),
     lessons: field('f-lessons'), recommendations: field('f-recos')

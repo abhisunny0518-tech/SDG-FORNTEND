@@ -274,6 +274,10 @@ const SOL_FIELDS = ['title', 'description', 'state', 'district', 'department', '
 
 function validateSolution(d) {
   const errors = {};
+  /* accept "1,50,00,000" style input - strip separators so numeric checks & inserts see a clean value */
+  ['sdg_goal', 'implementation_year', 'target_beneficiaries', 'project_cost'].forEach(k => {
+    if (d[k] !== undefined && d[k] !== null && d[k] !== '') d[k] = String(d[k]).replace(/[,\s]/g, '');
+  });
   if (!d.title || d.title.trim().length < 8) errors.title = 'Title must be at least 8 characters.';
   if (!d.description || d.description.trim().length < 30) errors.description = 'Description must be at least 30 characters.';
   if (!d.state || !STATES.includes(d.state)) errors.state = 'Please select a valid state / union territory.';
